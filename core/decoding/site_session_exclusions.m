@@ -7,7 +7,7 @@ function T = site_session_exclusions(monkey)
 % Columns:
 %   monkeySuffix : "N" / "F"
 %   siteGlobal   : raw/global channel index
-%   day          : session/day id in ALLMAT(:,11)
+%   day          : session/day id — Nilson: ALLMAT(:,11), Figaro: ALLMAT(:,10)
 %   reason       : short free-text note
 
 T = table( ...
@@ -21,7 +21,7 @@ T = [T; { "N", 873, 1, "Session 1 strong baseline drift / instability" }]; %#ok<
 
 % Optional user-managed exclusions written by the interactive session
 % quality reviewer.
-cfg = config();
+cfg = config();  % intentionally Nilson config: shared exclusions file lives in one place regardless of monkey
 userPath = fullfile(cfg.resultsDir, 'site_session_exclusions_user.mat');
 if exist(userPath, 'file') == 2
     S = load(userPath, 'Tuser');

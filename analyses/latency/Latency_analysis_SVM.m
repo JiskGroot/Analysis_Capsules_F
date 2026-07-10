@@ -9,17 +9,18 @@
 % of “normMUA” correspond, with respect to the onset of the stimulus. Finally “ ALLMAT” contains all the information about each trial, 
 % with the following structure: #trials (depends on the experiment) x #columns
 % 
-% the #trials is the same in ALLMAT and in normMUA, so the most important stuff is the meaning of the 10 columns, which is the following:
-% 1. #of trial (ignore) 
-% 2. #array (the number of the target array of this trial) 
-% 3. #cones(= the distance from the first cue in RFs) 
-% 4. #attention(2=attention ON the RF) 
-% 5. #dir (ignore) 
-% 6. #angle (ignore) 
-% 7. #array_RF_sz (= the size of the RF) 
+% the #trials is the same in ALLMAT and in normMUA, so the most important stuff is the meaning of the 11 columns, which is the following:
+% 1. #of trial (ignore)
+% 2. #array (the number of the target array of this trial)
+% 3. #cones(= the distance from the first cue in RFs)
+% 4. #attention(2=attention ON the RF)
+% 5. #dir (ignore)
+% 6. #angle (ignore)
+% 7. #array_RF_sz (= the size of the RF)
 % 8. #color (= green or purple, I don’t remember rn which was which)
 % 9. #correct (=1 is a correct trial)
-% 10. #session (=1 is the first day, and so on)
+% 10. (unknown - unused in all analyses)
+% 11. #session (=1 is the first day, and so on)
 % You can select trials and channels in normMUA by considering the values in each column. I attach down here a snippet from one of my scripts to give you an example of loop used to average the response of each individual channel, for each distance, across all trials in which the array containing that channel was the target array (second column in ALLMAT).
 
 

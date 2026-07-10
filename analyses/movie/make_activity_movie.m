@@ -15,7 +15,6 @@ fprintf('Precomputing geometry...\n');
 % ----------------------------------------------------------
 % 1) Compute projected RF coordinates ONCE (example frame)
 % ----------------------------------------------------------
-
 fieldName = sprintf('stim_%d', exampleStimNum);
 s     = double(ALLCOORDS.(fieldName).s(:))';
 tFig  = double(ALLCOORDS.(fieldName).t_fig(:))';

@@ -2,7 +2,7 @@ function Tuser = upsert_site_session_exclusions_user(monkeySuffix, siteGlobal, d
 % UPSERT_SITE_SESSION_EXCLUSIONS_USER
 % Add or update one user-managed site-by-session exclusion entry.
 
-cfg = config();
+cfg = config();  % intentionally Nilson config: shared exclusions file lives in one place regardless of monkey
 userPath = fullfile(cfg.resultsDir, 'site_session_exclusions_user.mat');
 
 Tuser = table( ...

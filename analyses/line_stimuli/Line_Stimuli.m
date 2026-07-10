@@ -13,7 +13,8 @@
 % 7. #array_RF_sz (= the size of the RF) 
 % 8. #color (= green or purple, I don’t remember rn which was which)
 % 9. #correct (=1 is a correct trial)
-% 10. #session (=1 is the first day, and so on)
+% 10. (unknown for Nilson - 6 unique values, unused in analyses; session column for Figaro)
+% 11. #session for Nilson (=1 is the first day, and so on; Figaro uses col 10 instead)
 
 Monkey = 1; % 1 for Nilson, 2 for Figaro
 TabFile = "ObjAtt_lines_monkeyN_20220201_B1";  % made on that date

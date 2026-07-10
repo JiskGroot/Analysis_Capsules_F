@@ -2,19 +2,19 @@
 % Attention modulation summary, still-frame diagnostics, and optional movie wrapper.
 
 %% Run switches
-RUN_HISTOGRAM = false;
-RUN_QC = false;
-RUN_POST_AFFINE_VALUES = false;
-RUN_PREP_ANCHOR_KNN = false;
-RUN_PREP_NOISE_SIGNAL = false;
-RUN_STILLS = false;
-RUN_MOVIE = false;
+RUN_HISTOGRAM = true;
+RUN_QC = true;
+RUN_POST_AFFINE_VALUES = true;
+RUN_PREP_ANCHOR_KNN = true;
+RUN_PREP_NOISE_SIGNAL = true;
+RUN_STILLS = true;
+RUN_MOVIE = true;
 RUN_GROUP_POLYGON_PREP = true;
-RUN_GROUP_POLYGON_STILLS = false;
-RUN_GROUP_POLYGON_MOVIE = false;
-RUN_GROUP_POLYGON_TIMESERIES = false;
+RUN_GROUP_POLYGON_STILLS = true;
+RUN_GROUP_POLYGON_MOVIE = true;
+RUN_GROUP_POLYGON_TIMESERIES = true;
 RUN_GROUP_POLYGON_SIGMOID_FIT = true;
-RUN_GROUP_POLYGON_EXGAUSS_FIT = false;
+RUN_GROUP_POLYGON_EXGAUSS_FIT = true;
 
 %% Central parameters
 P = struct();

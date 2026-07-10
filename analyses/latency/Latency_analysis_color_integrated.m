@@ -19,7 +19,8 @@
 % 7. #array_RF_sz (= the size of the RF) 
 % 8. #color (= green or purple, I don’t remember rn which was which)
 % 9. #correct (=1 is a correct trial)
-% 10. #session (=1 is the first day, and so on)
+% 10. (unknown - unused in all analyses)
+% 11. #session (=1 is the first day, and so on)
 % You can select trials and channels in normMUA by considering the values in each column. I attach down here a snippet from one of my scripts to give you an example of loop used to average the response of each individual channel, for each distance, across all trials in which the array containing that channel was the target array (second column in ALLMAT).
 
 
@@ -28,7 +29,7 @@
 % clearvars
 % ^ 'clear all' also clears functions from memory (slow). Prefer 'clearvars'.
 
-Monkey = 2; % 1 for Nilson, 2 for Figaro
+Monkey = 1; % 1 for Nilson, 2 for Figaro
 cfg = config();
 
 
@@ -347,7 +348,9 @@ if DoColorSVM && ~isempty(col_tune_chans)
                     A_A_t = NaN(numel(ch), numel(idxA));
                     A_B_t = NaN(numel(ch), numel(idxB));
                     for j = 1:numel(idxA)
-                        x = squeeze(m1.normMUA(ch, idxA(j), tidx_t)); % [nCh x T]
+                        try x = squeeze(m1.normMUA(ch, idxA(j), tidx_t)); % [nCh x T]
+                        catch
+                        end
                         A_A_t(:,j) = mean(x, 2, 'omitnan');
                     end
                     for j = 1:numel(idxB)
