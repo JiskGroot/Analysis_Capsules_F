@@ -69,7 +69,7 @@ assert(isfield(ColorTune, P.colorTuneWindow), ...
     'ColorTune missing window "%s".', P.colorTuneWindow);
 
 %% Compute attention baseline OUT3 (used only for significance mask)
-out3File = fullfile(cfg.resultsDir, 'OUT_attention_modulation_3bin_timeIdx3_F.mat');
+out3File = fullfile(cfg.resultsDir, 'OUT_attention_modulation_V1_F_3bin_timeIdx3.mat');
 optsTD = struct('timeIdx', P.attentionTimeIdx, 'excludeOverlap', P.excludeOverlap, 'verbose', true);
 OUT3 = attention_modulation_V1_3bin(R3, Tall_V1, SNR, optsTD);
 OUT = OUT3; %#ok<NASGU>
@@ -549,7 +549,7 @@ if isempty(strtrim(P.resultTag))
 else
     resultTag = regexprep(P.resultTag, '[^A-Za-z0-9_-]', '_');
 end
-outFile = fullfile(cfg.resultsDir, sprintf('attention_colorpref_timeseries_%s.mat', resultTag));
+outFile = fullfile(cfg.resultsDir, sprintf('attention_colorpref_timeseries_V1_F_%s.mat', resultTag));
 
 if P.saveResult
     save(outFile, 'OUT', '-v7.3');

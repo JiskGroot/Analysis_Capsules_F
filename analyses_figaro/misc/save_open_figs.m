@@ -1,6 +1,6 @@
-function save_open_figs()
-% Save all open figures as PNG files with guaranteed-unique filenames
-outDir = 'C:\Users\groot2\Documents\belangrijk\2026\Capsules\results\fig_figaro';
+function save_open_figs(outDir)
+% Save all open figures as PNG files with guaranteed-unique filenames.
+% outDir : destination folder (created if absent)
 
 if ~exist(outDir, 'dir')
     mkdir(outDir);

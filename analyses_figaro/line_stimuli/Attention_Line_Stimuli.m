@@ -176,7 +176,7 @@ else
     SNRnorm = S.SNR;
 end
 
-saveTag = 'OUT_attention_modulation_3bin_timeIdx3_F';
+saveTag = 'OUT_attention_modulation_V1_F_3bin_timeIdx3';
 outFile = fullfile(cfg.resultsDir, [saveTag '.mat']);
 
 if exist(outFile, 'file')
@@ -771,7 +771,7 @@ if RUN_GROUP_POLYGON_MOVIE
     end
 
     outMovieGrouped = fullfile(cfg.resultsDir, ...
-        sprintf('V1_attentiondiff_groupedpolygons_N%d%s%s_F.mp4', ...
+        sprintf('V1_F_attentiondiff_groupedpolygons_N%d%s%s.mp4', ...
         P.groupN, tagSuffix, selectionTagSuffix));
 
     MOV_GROUP = make_grouped_alonggc_polygon_movie( ...
@@ -938,7 +938,7 @@ if RUN_MOVIE
         siteWeightsKNN = siteWeightsByIndexAll;
     end
 
-    outMovie = fullfile(cfg.resultsDir, sprintf('V1_attentiondiff_movie_postaffine_K%d%s%s_F.mp4', ...
+    outMovie = fullfile(cfg.resultsDir, sprintf('V1_F_attentiondiff_movie_postaffine_K%d%s%s.mp4', ...
         Kuse, tagSuffix, selectionTagSuffix));
     MOV = make_post_affine_attention_movie( ...
         outMovie, P.stimIDExample, ALLCOORDS, RTAB384, OUT_postAffine, ...
