@@ -1,0 +1,82 @@
+% RUN_PIPELINE_FIGARO.m
+% Entry point for the Figaro (Monkey 2) analysis pipeline.
+% Mirrors RUN_PIPELINE.m for Nilson plus Figaro-specific IT/V4/noise-correlation analyses.
+%
+% Figaro channel layout : V1=1:512, IT=513:832, V4=833:1024
+% Figaro session column : ALLMAT(:,10)  (Nilson uses ALLMAT(:,11))
+% Figaro arrays         : all available (detected from ALLMAT(:,2))
+
+% RTAB has BMP coords: 
+
+clearvars;
+close all;
+clc;
+
+repoRoot = fileparts(mfilename('fullpath'));
+
+addpath(repoRoot);
+addpath(genpath(fullfile(repoRoot, 'analyses_figaro')));
+addpath(genpath(fullfile(repoRoot, 'core')));
+addpath(genpath(fullfile(repoRoot, 'utils')));
+
+cfg = config_figaro(); %#ok<NASGU>
+repoRoot = cfg.repoRoot;
+
+% -------------------------------------------------------------------------
+% Run options by analysis category (uncomment what you want to execute)
+% -------------------------------------------------------------------------
+
+saveFigs = @save_open_figs;
+
+% LINE STIMULI
+run(fullfile(repoRoot, 'analyses_figaro', 'line_stimuli', 'Line_Stimuli.m'));
+run(fullfile(repoRoot, 'analyses_figaro', 'line_stimuli', 'Analyse_Line_Stimuli.m'));
+run(fullfile(repoRoot, 'analyses_figaro', 'line_stimuli', 'Attention_Line_Stimuli.m'));
+OUT_colorAtt = Attention_ColorPref_Line_Stimuli(); % interaction between color tuning and attenion
+saveFigs();
+close all
+% LATENCY
+run(fullfile(repoRoot, 'analyses_figaro', 'latency', 'Latency_analysis_SVM.m'));
+% run(fullfile(repoRoot, 'analyses_figaro', 'latency', 'Latency_analysis_color.m'));
+% run(fullfile(repoRoot, 'analyses_figaro', 'latency', 'Latency_analysis_color_integrated.m'));
+% run(fullfile(repoRoot, 'analyses_figaro', 'latency', 'Latency_analysis_execSVM_fast.m'));
+saveFigs();
+close all
+% DECODING
+% run(fullfile(repoRoot, 'analyses_figaro', 'decoding', 'Color_SVM.m'));
+run(fullfile(repoRoot, 'analyses_figaro', 'decoding', 'Color_decoding_V1.m'));
+% run(fullfile(repoRoot, 'analyses_figaro', 'decoding', 'time_resolved_SVM.m'));
+saveFigs();
+close all
+% PSTH
+% run(fullfile(repoRoot, 'analyses_figaro', 'psth', 'PSTH_colorPref_V1.m'));
+run(fullfile(repoRoot, 'analyses_figaro', 'psth', 'PSTH_colorPref_V1_grayDist.m'));
+saveFigs();
+close all
+% RF OVERLAY
+run(fullfile(repoRoot, 'analyses_figaro', 'rf_overlay', 'RF_on_stim_V1.m'));
+run(fullfile(repoRoot, 'analyses_figaro', 'rf_overlay', 'RF_on_stim.m'));
+% run(fullfile(repoRoot, 'analyses_figaro', 'rf_overlay', 'AlignBitmapsRFs.m'));
+run(fullfile(repoRoot, 'analyses_figaro', 'rf_overlay', 'AllRFs_AlignBitmaps.m'));
+saveFigs();
+close all
+% COLOR TUNING
+run(fullfile(repoRoot, 'analyses_figaro', 'color_tuning', 'ColorTuning_Capsules.m'));
+run(fullfile(repoRoot, 'analyses_figaro', 'color_tuning', 'color_tuning_cone.m'));
+saveFigs();
+close all
+% STIMULUS GENERATION
+run(fullfile(repoRoot, 'analyses_figaro', 'stimulus_generation', 'Eval_RANDTAB.m'));
+run(fullfile(repoRoot, 'analyses_figaro', 'stimulus_generation', 'makle_randatab_shapes_compl.m'));
+saveFigs();
+close all
+% EXPLORATORY
+run(fullfile(repoRoot, 'analyses_figaro', 'exploratory', 'Find_stimulus_pairs.m'));
+run(fullfile(repoRoot, 'analyses_figaro', 'exploratory', 'Compare_Paolos_SNR_Color_SNR.m'));
+run(fullfile(repoRoot, 'analyses_figaro', 'exploratory', 'test_incl_criteria.m'));
+saveFigs();
+close all
+% MOVIE
+% run(fullfile(repoRoot, 'analyses_figaro', 'movie', 'make_activity_movie.m'));
+% run(fullfile(repoRoot, 'analyses_figaro', 'movie', 'make_activity_movie_wrapper_safe.m'));
+% saveFigs();
