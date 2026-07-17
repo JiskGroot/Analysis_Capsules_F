@@ -63,7 +63,7 @@ ALLMAT = double(m2.ALLMAT);
 
 stimAll = double(ALLMAT(:, P.stimCol));
 dayAll = double(ALLMAT(:, P.dayCol));
-validStim = isfinite(stimAll) & stimAll >= 1 & stimAll <= 384 & (floor(stimAll) == stimAll);
+validStim = isfinite(stimAll) & stimAll >= 1 & stimAll <= nStim & (floor(stimAll) == stimAll);
 validSess = ismember(dayAll, P.sessions(:));
 validRaw = validStim & validSess;
 currMask = validRaw;
@@ -180,7 +180,7 @@ end
 end
 
 function condByStim = local_pair_cond_by_stim(code1, code2)
-condByStim = zeros(384, 1, 'uint8');
+condByStim = zeros(nStim, 1, 'uint8');
 tt = (code1 == 1) & (code2 == 1);
 dd = (code1 == 2) & (code2 == 2);
 td = ((code1 == 1) & (code2 == 2)) | ((code1 == 2) & (code2 == 1));
@@ -202,7 +202,7 @@ if ~any(hasPrev)
     return;
 end
 prevStim = stimAll(prevRows(hasPrev));
-validPrevStim = isfinite(prevStim) & prevStim >= 1 & prevStim <= 384 & (floor(prevStim) == prevStim);
+validPrevStim = isfinite(prevStim) & prevStim >= 1 & prevStim <= nStim & (floor(prevStim) == prevStim);
 codes = uint8(7 * ones(size(prevStim))); % 7 = other
 codes(validPrevStim) = condByStim(prevStim(validPrevStim));
 codes(codes == 0) = 7;

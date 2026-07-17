@@ -43,9 +43,9 @@ else
 end
 
 tallPath = fullfile(cfg.matDir, tallFile);
-colorTunePath = fullfile(cfg.matDir, colorTuneFile);
-resp3binPath = fullfile(cfg.matDir, resp3binFile);
-respPath = fullfile(cfg.matDir, respFile);
+colorTunePath = fullfile(cfg.resultsDir, colorTuneFile);
+resp3binPath = fullfile(cfg.resultsDir, resp3binFile);
+respPath = fullfile(cfg.resultsDir, respFile);
 
 assert(exist(tallPath, 'file') == 2, ...
     'Missing %s. Run Line_Stimuli_IT.m first.', tallPath);
@@ -117,7 +117,7 @@ end
 
 [nCh, nStim2, nBins] = size(Rdec.meanAct);
 nStim = nStim2;
-assert(nStim == 384, 'Expected 384 stimuli.');
+assert(nStim >= 1, 'R must have at least one stimulus column.');
 assert(nCh == nIT, 'Localized response struct should have %d IT rows, got %d.', nIT, nCh);
 assert(nStim2 == nStim, 'R.meanAct stimulus dim mismatch.');
 assert(all(size(Rdec.meanSqAct) == size(Rdec.meanAct)), 'R.meanSqAct must match R.meanAct size.');
@@ -182,7 +182,7 @@ useWeights = w(useSites);
 
 TallStimNums = arrayfun(@(x) x.stimNum, Tall_IT(:));
 [sortedStimNums, order] = sort(TallStimNums(:));
-assert(all(sortedStimNums(:).' == 1:nStim), 'Tall_IT.stimNum should cover 1..384.');
+assert(all(sortedStimNums(:).' == 1:nStim), 'Tall_IT.stimNum should cover 1..%d exactly.', nStim);
 TallSorted = Tall_IT(order);
 
 T0 = TallSorted(1).T;
@@ -211,7 +211,7 @@ for a = 1:nStim
     end
 end
 nPairs = k;
-assert(nPairs == 192, 'Expected 192 complementary pairs, got %d.', nPairs);
+assert(nPairs == nStim/2, 'Expected %d complementary pairs (nStim/2), got %d.', nStim/2, nPairs);
 fprintf('Using %d complementary pairs\n', nPairs);
 
 sdSpont = ones(nIT, 1);

@@ -20,7 +20,7 @@ else
         'Monkey must be 1 (Nilson) or 2 (Figaro).');
 end
 
-rfPath = fullfile(cfg.matDir, sprintf('ColorTune_balanced_IT_%s.mat', char(monkeySuffix)));
+rfPath = fullfile(cfg.resultsDir, sprintf('ColorTune_balanced_IT_%s.mat', char(monkeySuffix)));
 gaussPath = fullfile(cfg.matDir, sprintf('GaussianOccupancy_Tuning_IT_%s.mat', char(monkeySuffix)));
 
 assert(exist(rfPath, 'file') == 2, ...

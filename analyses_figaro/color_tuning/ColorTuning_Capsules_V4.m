@@ -24,8 +24,8 @@ else
 end
 
 tallPath = fullfile(cfg.matDir, tallFile);
-resp3binPath = fullfile(cfg.matDir, resp3binFile);
-outFile = fullfile(cfg.matDir, sprintf('ColorTune_balanced_V4_%s.mat', char(monkeySuffix)));
+resp3binPath = fullfile(cfg.resultsDir, resp3binFile);
+outFile = fullfile(cfg.resultsDir, sprintf('ColorTune_balanced_V4_%s.mat', char(monkeySuffix)));
 
 assert(exist(tallPath, 'file') == 2, ...
     'Missing %s. Run Line_Stimuli_V4.m first.', tallPath);

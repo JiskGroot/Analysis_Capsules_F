@@ -15,8 +15,8 @@ function OUT = Attention_ColorPref_Line_Stimuli()
 
 %% Settings
 P = struct();
-P.respCapsulesFile = 'Resp_capsules_F_d20.mat';
-P.resultTag = 'd20';
+P.respCapsulesFile = 'Resp_capsules_F_d12.mat';  % all Figaro sessions are in d12
+P.resultTag = 'd12';
 
 P.attention3binFile = 'SNR_capsules_F_d12.mat';
 P.attentionTimeIdx = 3;
@@ -51,8 +51,8 @@ assert(isfield(S, 'Tall_V1') && isstruct(S.Tall_V1), ...
     'Tall_V1_lines_F.mat must contain struct Tall_V1.');
 Tall_V1 = S.Tall_V1;
 
-respPath = fullfile(cfg.matDir, P.respCapsulesFile);
-resp3binPath = fullfile(cfg.matDir, P.attention3binFile);
+respPath = fullfile(cfg.resultsDir, P.respCapsulesFile);
+resp3binPath = fullfile(cfg.resultsDir, P.attention3binFile);
 R_resp = load_capsules_struct_exclusion_aware(respPath, "F", 'cfg', cfg, 'dayCol', 10);
 assert(all(isfield(R_resp, {'meanAct','nTrials','timeWindows'})), ...
     'R_resp must contain meanAct, nTrials, timeWindows.');
@@ -78,7 +78,7 @@ save(out3File, 'OUT', 'meta', '-v7.3');
 
 %% Basic dimensions and site indexing
 [nCh, nStim, nBins] = size(R_resp.meanAct);
-assert(nStim == 384, 'Expected 384 stimuli in %s.', P.respCapsulesFile);
+assert(nStim >= 1, 'R must have at least one stimulus column.');
 assert(size(R_resp.timeWindows,1) == nBins && size(R_resp.timeWindows,2) == 2, ...
     'R_resp.timeWindows must be [nBins x 2].');
 
@@ -184,7 +184,7 @@ elseif ismatrix(nTrialsRaw) && (size(nTrialsRaw,2) == nStim)
     assert(size(nTrialsRaw,1) >= max(v1Sites), ...
         'R_resp.nTrials has %d rows; need at least %d.', size(nTrialsRaw,1), max(v1Sites));
 else
-    error('R_resp.nTrials must be vector(384) or matrix(nChannels x 384).');
+    error('R.nTrials must be vector(%d) or matrix(nChannels x %d).', nStim, nStim);
 end
 
 %% Build per-site 4-condition time courses

@@ -163,8 +163,8 @@ if mode == "quartet_pooled"
     %   using Tall_V1 assignment/overlap and normalized response from Rdata/SNRnorm.
     % - Use sign of quartet delta to route each site-stim contribution to target/distractor.
     % Quartet map
-    nStim = 384;
-    nBlocks = nStim / 8;
+    nStim = numel(Tall_V1);
+    nBlocks = floor(nStim / 8);
     nQuartets = nBlocks * 2;
     if isfield(optsPlot,'stimToQuartet') && numel(optsPlot.stimToQuartet) == nStim
         stimToQuartet = optsPlot.stimToQuartet(:)';
@@ -196,8 +196,8 @@ if mode == "quartet_pooled"
         tb = optsPlot.timeIdx;
         assert(isfield(Rdata,'meanAct') && isfield(Rdata,'nTrials'), ...
             'optsPlot.Rdata must contain meanAct and nTrials.');
-        assert(size(Rdata.meanAct,2) == 384 && size(Rdata.meanAct,3) >= tb, ...
-            'Rdata.meanAct must be [nSites x 384 x nTime] with nTime >= optsPlot.timeIdx.');
+        assert(size(Rdata.meanAct,2) == nStim && size(Rdata.meanAct,3) >= tb, ...
+            'Rdata.meanAct must be [nSites x %d x nTime] with nTime >= optsPlot.timeIdx.', nStim);
 
         bAll = SNRn.muSpont(:);
         topMat = [SNRn.muYellowEarly(:), SNRn.muYellowLate(:), SNRn.muPurpleEarly(:), SNRn.muPurpleLate(:)];

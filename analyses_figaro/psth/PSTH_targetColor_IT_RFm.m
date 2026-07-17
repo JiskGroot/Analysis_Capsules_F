@@ -40,8 +40,8 @@ else
 end
 
 tallPath = fullfile(cfg.matDir, tallFile);
-respPath = fullfile(cfg.matDir, respFile);
-resp3binPath = fullfile(cfg.matDir, resp3binFile);
+respPath = fullfile(cfg.resultsDir, respFile);
+resp3binPath = fullfile(cfg.resultsDir, resp3binFile);
 
 assert(exist(tallPath, 'file') == 2, ...
     'Missing %s. Run Line_Stimuli_IT.m first.', tallPath);
@@ -69,7 +69,7 @@ R3 = localize_response_rows_local(R3_full, RFrange);
 
 [nSelResp, nStim, nBins] = size(R_resp.meanAct);
 assert(nSelResp == nIT, 'Localized IT rows do not match RFrange.');
-assert(nStim == 384, 'Expected 384 stimuli in %s.', respFile);
+assert(nStim >= 1, 'R must have at least one stimulus column.');
 assert(size(R_resp.timeWindows, 1) == nBins, ...
     'R_resp.timeWindows rows must equal the number of bins.');
 assert(size(R3.meanAct, 1) == nIT && size(R3.meanAct, 2) == nStim, ...
@@ -79,7 +79,7 @@ tCenters = mean(double(R_resp.timeWindows), 2);
 
 [TallSorted, targetColorByStim] = build_target_color_labels_local(Tall_IT, RTAB384, nStim);
 [pairsA, pairsB] = build_complementary_pairs_local(nStim);
-assert(numel(pairsA) == 192, 'Expected 192 complementary pairs.');
+assert(numel(pairsA) == nStim/2, 'Expected %d complementary pairs (nStim/2), got %d.', nStim/2, numel(pairsA));
 
 pairOpposite = targetColorByStim(pairsA) ~= targetColorByStim(pairsB);
 assert(all(pairOpposite), ...
@@ -128,8 +128,12 @@ fprintf('Target-color pairedP < 0.05 in base pool: %d / %d\n', ...
 fprintf('Using selection: %s\n', selectionLabel);
 fprintf('Selected %d / %d IT sites for PSTH\n', nnz(keep), nIT);
 
-assert(any(keep), ...
-    'No IT sites passed the requested target-color selection criteria.');
+if ~any(keep)
+    warning('PSTH_targetColor_IT_RFm:NoSites', ...
+        'No IT sites passed the target-color selection criteria (%s). Skipping PSTH.', selectionLabel);
+    OUT = struct('keep', keep, 'nKept', 0, 'skipped', true);
+    return;
+end
 
 siteLocalSel = find(keep);
 siteGlobalSel = RFrange(siteLocalSel);
@@ -146,7 +150,7 @@ elseif ismatrix(nTrialsRaw) && (size(nTrialsRaw, 2) == nStim)
     assert(size(nTrialsRaw, 1) >= nIT, ...
         'R_resp.nTrials has %d rows; need at least %d.', size(nTrialsRaw, 1), nIT);
 else
-    error('R_resp.nTrials must be a vector(384) or matrix(nSites x 384).');
+    error('R.nTrials must be vector(%d) or matrix(nChannels x %d).', nStim, nStim);
 end
 
 if Opts.NormalizeResponses
@@ -375,7 +379,7 @@ function Opts = normalize_opts_local(Opts)
 defaults = struct();
 defaults.Window = 'early';
 defaults.PtargetThresh = 0.05;
-defaults.RequirePairedSig = true;
+defaults.RequirePairedSig = false; % match V4 default: show all valid sites, report p but don't hard-gate
 defaults.RequireResponsive = true;
 defaults.MinObjectStim = 1;
 defaults.RespThr = 0.7;

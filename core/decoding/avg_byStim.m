@@ -48,7 +48,7 @@ p.addParameter('dayCol',      11,   @(x)isnumeric(x) && isscalar(x) && x>=1);
 p.addParameter('chunkTrials', 200,  @(x)isnumeric(x) && isscalar(x) && x>=1);
 p.addParameter('windowsIn',  'ms',  @(s)ischar(s) || isstring(s));
 p.addParameter('verbose',     true, @(x)islogical(x) && isscalar(x));
-p.addParameter('expectedMaxStim', 384, @(x) isempty(x) || (isnumeric(x) && isscalar(x) && x>=1));
+p.addParameter('expectedMaxStim', [], @(x) isempty(x) || (isnumeric(x) && isscalar(x) && x>=1));
 
 p.parse(m1, m2, timeWindows, varargin{:});
 opt = p.Results;

@@ -200,7 +200,7 @@ end
 
 [nCh, nStim, nBins] = size(Rresp.meanAct);
 assert(nCh == nIT, 'Expected %d localized IT rows, got %d.', nIT, nCh);
-assert(nStim == 384, 'Expected 384 stimuli in %s.', respFile);
+assert(nStim >= 1, 'R must have at least one stimulus column.');
 assert(size(Rresp.timeWindows,1) == nBins && size(Rresp.timeWindows,2) == 2, ...
     'Rresp.timeWindows must be [nBins x 2].');
 tCenters = mean(double(Rresp.timeWindows), 2);
@@ -218,7 +218,7 @@ elseif ismatrix(Rresp.nTrials) && size(Rresp.nTrials,2) == nStim
     perSiteTrials = true;
     nTrialsShared = [];
 else
-    error('Rresp.nTrials must be vector(384) or matrix(nChannels x 384).');
+    error('R.nTrials must be vector(%d) or matrix(nChannels x %d).', nStim, nStim);
 end
 
 %% Site-wise direction- and geometry-aligned time courses

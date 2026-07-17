@@ -89,7 +89,7 @@ tb = tb(:);
 
 stimAll = double(ALLMAT(:, P.stimCol));
 dayAll = double(ALLMAT(:, P.dayCol));
-trialInclude = isfinite(stimAll) & stimAll >= 1 & stimAll <= 384 & ...
+trialInclude = isfinite(stimAll) & stimAll >= 1 & stimAll <= nStim & ...
     (floor(stimAll) == stimAll);
 if P.onlyCorrect
     trialInclude = trialInclude & (double(ALLMAT(:, P.correctCol)) == P.correctVal);
@@ -121,15 +121,15 @@ end
 [respV1Det, driftV1] = local_apply_loess(respV1, dayIncl, P.sessions, P.loessFrac, P.loessMethod);
 [respV4Det, driftV4] = local_apply_loess(respV4, dayIncl, P.sessions, P.loessFrac, P.loessMethod);
 
-[resZV1, nTrialsV1] = local_compute_residuals_windows(respV1Det, stimIncl, dayIncl, P.sessions, 384, ...
+[resZV1, nTrialsV1] = local_compute_residuals_windows(respV1Det, stimIncl, dayIncl, P.sessions, nStim, ...
     P.minTrialsPerStimSess, siteKeepSessV1);
-[resZV4, nTrialsV4] = local_compute_residuals_windows(respV4Det, stimIncl, dayIncl, P.sessions, 384, ...
+[resZV4, nTrialsV4] = local_compute_residuals_windows(respV4Det, stimIncl, dayIncl, P.sessions, nStim, ...
     P.minTrialsPerStimSess, siteKeepSessV4);
 
-trialIdxByStimSess = cell(384, numel(P.sessions));
+trialIdxByStimSess = cell(nStim, numel(P.sessions));
 for k = 1:numel(P.sessions)
     mSess = dayIncl == P.sessions(k);
-    for stim = 1:384
+    for stim = 1:nStim
         trialIdxByStimSess{stim, k} = find(mSess & (stimIncl == stim));
     end
 end
@@ -149,13 +149,13 @@ assert(all(isfinite(pairSite1V1)) && all(isfinite(pairSite2V4)), ...
 
 pairLin = sub2ind([height(Main.SiteTableV1), height(Main.SiteTableV4)], pairSite1V1, pairSite2V4);
 
-pairCondCode = zeros(nPairs, 384, 'uint8');
+pairCondCode = zeros(nPairs, nStim, 'uint8');
 for p = 1:nPairs
     i1 = pairSite1V1(p);
     i2 = pairSite2V4(p);
     code1 = Main.assignCodeV1(i1, :);
     code2 = Main.assignCodeV4(i2, :);
-    condCode = zeros(1, 384, 'uint8');
+    condCode = zeros(1, nStim, 'uint8');
     condCode((code1 == 1) & (code2 == 1)) = 1; % T-T
     condCode((code1 == 1) & (code2 == 2)) = 2; % T-D
     condCode((code1 == 2) & (code2 == 1)) = 3; % D-T
@@ -168,12 +168,12 @@ for p = 1:nPairs
     pairCondCode(p, :) = condCode;
 end
 
-sumX2V1 = zeros(height(Main.SiteTableV1), 384, numel(P.sessions), nWinSel, 'single');
-sumX2V4 = zeros(height(Main.SiteTableV4), 384, numel(P.sessions), nWinSel, 'single');
-sumXY = zeros(nPairs, 384, numel(P.sessions), nWinSel, 'single');
+sumX2V1 = zeros(height(Main.SiteTableV1), nStim, numel(P.sessions), nWinSel, 'single');
+sumX2V4 = zeros(height(Main.SiteTableV4), nStim, numel(P.sessions), nWinSel, 'single');
+sumXY = zeros(nPairs, nStim, numel(P.sessions), nWinSel, 'single');
 
 for k = 1:numel(P.sessions)
-    for stim = 1:384
+    for stim = 1:nStim
         idx = trialIdxByStimSess{stim, k};
         if isempty(idx)
             continue;

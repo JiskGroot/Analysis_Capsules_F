@@ -61,7 +61,7 @@ Sgeo = load(tallPath);
 assert(isfield(Sgeo, 'Tall_V1') && isstruct(Sgeo.Tall_V1), '%s must contain Tall_V1.', tallPath);
 Tall_V1 = Sgeo.Tall_V1;
 
-resp3binPath = fullfile(cfg.matDir, sprintf('SNR_capsules_%s_d12.mat', char(monkeySuffix)));
+resp3binPath = fullfile(cfg.resultsDir, sprintf('SNR_capsules_%s_d12.mat', char(monkeySuffix)));
 R_snr = load_capsules_struct_exclusion_aware(resp3binPath, monkeySuffix, 'cfg', cfg);
 
 [keepSites, keepInfo] = local_select_v1_sites(cfg, monkeySuffix, Tall_V1, R_snr, hasSessionExclusions);
@@ -70,7 +70,7 @@ siteIds = keepSites(1:P.nSites);
 nSites = numel(siteIds);
 pairSiteIdx = nchoosek(1:nSites, 2);
 nPairs = size(pairSiteIdx, 1);
-nStim = 384;
+nStim = size(R_snr.meanAct, 2);
 nSess = numel(P.sessions);
 nWin = size(P.timeWindows, 1);
 
@@ -303,7 +303,7 @@ end
 
 function [keepSites, info] = local_select_v1_sites(cfg, monkeySuffix, Tall_V1, R_snr, hasSessionExclusions)
 snrCachePath = fullfile(cfg.matDir, 'SNR_V1_byColor_byWindow.mat');
-colorCachePath = fullfile(cfg.matDir, 'ColorTune_balanced_V1.mat');
+colorCachePath = fullfile(cfg.resultsDir, sprintf('ColorTune_balanced_V1_%s.mat', char(monkeySuffix)));
 
 if exist(snrCachePath, 'file') == 2 && ~hasSessionExclusions
     S = load(snrCachePath);

@@ -21,14 +21,14 @@ ExampleStimulus = 38; % canonical projection frame
 TimeIdx3 = 3; % late window in the 3-bin summary
 pThresh = 0.05; % hard significance threshold
 ExcludeOverlap = true; % match the V1/V4 attention analysis
-RespMovieTag = 'd20'; % high-resolution response bins for grouped analysis
+RespMovieTag = 'd12'; % high-resolution response bins for grouped analysis (Figaro uses d12)
 TargetWin = [300 320]; % ms, post-stim grouped still
 TargetWinPre = [-100 -80]; % ms, pre-stim grouped still
 GroupN = 8; % number of equal-count RF-eccentricity groups
 GroupPolygonShrink = 0.8; % boundary() shrink factor for polygon outlines
 PreEndMs = 0; % pre bins satisfy end <= this time
 PostStartMs = 300; % post bins satisfy start >= this time
-GroupPreQuantilePct = 99.98; % grouped threshold from pre-stim absolute values
+GroupPreQuantilePct = 99; % grouped threshold from pre-stim absolute values (99.98 returns 0 for small IT site counts)
 GroupCMaxPostPct = 95; % grouped color max suggestion from post-stim absolute values
 SiteInclusionMode = 'responsive'; % 'responsive' or 'significant'
 UseSiteWeights = true;
@@ -262,7 +262,7 @@ if isempty(OUT_postAffine)
         ExampleStimulus, Tall_IT, ALLCOORDS, RTAB384, Rmovie, SNRnorm, ...
         'siteRange', siteRows, ...
         'excludeOverlap', ExcludeOverlap, ...
-        'stimIdx', 1:384, ...
+        'stimIdx', 1:numel(Tall_IT), ...
         'sigSiteMask', selectedMaskByIndex, ...
         'saveFile', outValuesFile, ...
         'verbose', true);
@@ -469,6 +469,7 @@ end
 
 candidates = { ...
     fullfile(cfg.matDir, fileName), ...
+    fullfile(cfg.priorDir, fileName), ...
     fullfile(cfg.dataRoot, legacySubdir, fileName)};
 
 rfPath = '';
@@ -478,7 +479,8 @@ for i = 1:numel(candidates)
         break;
     end
 end
-assert(~isempty(rfPath), 'Could not find RF file %s.', fileName);
+assert(~isempty(rfPath), 'Could not find RF file %s. Checked:\n - %s\n - %s\n - %s', ...
+    fileName, candidates{1}, candidates{2}, candidates{3});
 
 Srf = load(rfPath, 'all_centrex', 'all_centrey');
 assert(isfield(Srf, 'all_centrex') && isfield(Srf, 'all_centrey'), ...

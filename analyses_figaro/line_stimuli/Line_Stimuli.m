@@ -17,14 +17,14 @@
 % 11. N/A for Figaro
 
 Monkey = 2; % 1 for Nilson, 2 for Figaro
-TabFile = "ObjAtt_lines_monkeyN_20220201_B1";  % made on that date (same for both monkeys)
+TabFile = "ObjAtt_lines_monkeyF_20240402_B1";
 cfg = config_figaro();
 Dir = cfg.repoRoot;
 LogDir = cfg.logsDir;
 
 cd(Dir);
-load(fullfile(LogDir, TabFile));   % load ALLCOORDS - they are from Feb 1st
-load(fullfile(LogDir, 'RTAB384.mat')); % load the RANDTAB information for each of 384 stimuli on day 1 and 2 (Jan 2026)
+load(fullfile(LogDir, TabFile));   % load ALLCOORDS
+load(fullfile(LogDir, 'RTAB216.mat'));
 % Thsi file only contains information about Jan 31st and Feb 1st - see EvalRANDTAB.m
 
 % here we need to evaluate RANDTAB to know
@@ -63,7 +63,7 @@ RFrange = 1:512;            % V1 RFs
 x_rf = x(RFrange); y_rf = y(RFrange);
 
 % RF analysis
-stimNum = 139;
+stimNum = 39;
 T = rf_table_target_distractor(ALLCOORDS, RTAB384, stimNum, x_rf, y_rf);
 idxNaN = isnan(T.x_px) | isnan(T.y_px);
 T.assignment(idxNaN) = "NaN";
@@ -85,6 +85,6 @@ plot_stim_with_RFs(ALLCOORDS, RTAB384, stimNum, x_rf(sites_bg), y_rf(sites_bg));
 % ALLCOORDS and RTAB384, right now only for day 1 and 2
 
 Tall_V1 = build_all_stim_tables(ALLCOORDS, RTAB384, x_rf, y_rf);
-save('Tall_V1_lines_F.mat', 'Tall_V1');
+save(fullfile(cfg.matDir, 'Tall_V1_lines_F.mat'), 'Tall_V1');
 
 % after this: find all trials

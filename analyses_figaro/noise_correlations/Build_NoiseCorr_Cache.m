@@ -60,7 +60,7 @@ if P.useCache && exist(cacheFile, 'file') == 2
     end
 end
 
-resp3binPath = fullfile(cfg.matDir, sprintf('SNR_capsules_%s_d12.mat', char(monkeySuffix)));
+resp3binPath = fullfile(cfg.resultsDir, sprintf('SNR_capsules_%s_d12.mat', char(monkeySuffix)));
 assert(exist(resp3binPath, 'file') == 2, 'Missing %s.', resp3binPath);
 R3full = load_capsules_struct_exclusion_aware(resp3binPath, monkeySuffix, 'cfg', cfg);
 
@@ -70,7 +70,7 @@ assert(nSites >= 2, 'Need at least two included sites; found %d.', nSites);
 
 [PairTable, PairClassTable, pairSiteIdx] = local_build_pair_table(SiteTable);
 nPairs = height(PairTable);
-nStim = 384;
+nStim = size(R3full.meanAct, 2);
 nSess = numel(P.sessions);
 nWin = size(P.timeWindows, 1);
 tBuild = tic;
@@ -445,7 +445,7 @@ end
 
 function [keepSites, info] = local_select_v1_sites(cfg, monkeySuffix, Tall_V1, R_snr, hasSessionExclusions)
 snrCachePath = fullfile(cfg.matDir, 'SNR_V1_byColor_byWindow.mat');
-colorCachePath = fullfile(cfg.matDir, 'ColorTune_balanced_V1.mat');
+colorCachePath = fullfile(cfg.resultsDir, sprintf('ColorTune_balanced_V1_%s.mat', char(monkeySuffix)));
 
 if exist(snrCachePath, 'file') == 2 && ~hasSessionExclusions
     S = load(snrCachePath);

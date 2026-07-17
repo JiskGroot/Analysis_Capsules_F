@@ -32,7 +32,7 @@ else
 end
 
 gaussPath = fullfile(cfg.matDir, sprintf('GaussianOccupancy_Tuning_IT_%s.mat', char(monkeySuffix)));
-colorTunePath = fullfile(cfg.matDir, sprintf('ColorTune_balanced_IT_%s.mat', char(monkeySuffix)));
+colorTunePath = fullfile(cfg.resultsDir, sprintf('ColorTune_balanced_IT_%s.mat', char(monkeySuffix)));
 
 assert(exist(rfFile, 'file') == 2, 'Missing RF file: %s', rfFile);
 assert(exist(gaussPath, 'file') == 2, ...
@@ -387,6 +387,7 @@ end
 function rfPath = resolve_rf_file_local(cfg, fileName, monkeySubdir)
 candidates = { ...
     fullfile(cfg.matDir, fileName), ...
+    fullfile(cfg.priorDir, fileName), ...
     fullfile(cfg.dataRoot, monkeySubdir, fileName) ...
 };
 rfPath = '';
@@ -397,8 +398,8 @@ for i = 1:numel(candidates)
     end
 end
 error('Compare_RFcenter_IT_Gaussian_vs_RFm:MissingRFFile', ...
-    ['Could not find %s. Checked:\n - %s\n - %s'], ...
-    fileName, candidates{1}, candidates{2});
+    ['Could not find %s. Checked:\n - %s\n - %s\n - %s'], ...
+    fileName, candidates{1}, candidates{2}, candidates{3});
 end
 
 function [xPlot, yPlot, isClipped] = clip_points_to_box(x, y, xLim, yLim)

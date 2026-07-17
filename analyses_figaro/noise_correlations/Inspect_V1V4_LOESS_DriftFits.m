@@ -59,7 +59,7 @@ tb = tb(:);
 
 stimAll = double(ALLMAT(:, P.stimCol));
 dayAll = double(ALLMAT(:, P.dayCol));
-trialInclude = isfinite(stimAll) & stimAll >= 1 & stimAll <= 384 & ...
+trialInclude = isfinite(stimAll) & stimAll >= 1 & stimAll <= nStim & ...
     (floor(stimAll) == stimAll);
 if P.onlyCorrect
     trialInclude = trialInclude & (double(ALLMAT(:, P.correctCol)) == P.correctVal);

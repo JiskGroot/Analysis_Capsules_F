@@ -15,9 +15,9 @@
 %% Settings
 P = struct();
 P.Monkey = 2; % 1 = Nilson, 2 = Figaro
-P.respCapsulesFileN = 'Resp_capsules_N_d20.mat';
-P.respCapsulesFileF = 'Resp_capsules_F_d20.mat';
-P.resultTag = 'd20';
+P.respCapsulesFileN = 'Resp_capsules_N_d12.mat';
+P.respCapsulesFileF = 'Resp_capsules_F_d12.mat';
+P.resultTag = 'd12';
 
 P.attention3binFileN = 'SNR_capsules_N_d12.mat';
 P.attention3binFileF = 'SNR_capsules_F_d12.mat';
@@ -67,7 +67,7 @@ end
 tallPath = fullfile(cfg.matDir, tallFile);
 respPath = fullfile(cfg.matDir, respFile);
 resp3binPath = fullfile(cfg.matDir, resp3binFile);
-colorTunePath = fullfile(cfg.matDir, colorTuneFile);
+colorTunePath = fullfile(cfg.resultsDir, colorTuneFile);
 
 assert(exist(tallPath, 'file') == 2, ...
     'Missing %s. Run Line_Stimuli_V4.m first.', tallPath);
@@ -172,7 +172,7 @@ assert(all(isfield(R_resp, {'meanAct','nTrials','timeWindows'})), ...
 %% Basic dimensions and site indexing
 [nCh, nStim, nBins] = size(R_resp.meanAct);
 assert(nCh == nV4, 'Expected %d localized V4 rows in R_resp.meanAct, got %d.', nV4, nCh);
-assert(nStim == 384, 'Expected 384 stimuli in %s.', respFile);
+assert(nStim >= 1, 'R must have at least one stimulus column.');
 assert(size(R_resp.timeWindows,1) == nBins && size(R_resp.timeWindows,2) == 2, ...
     'R_resp.timeWindows must be [nBins x 2].');
 
@@ -275,7 +275,7 @@ elseif ismatrix(nTrialsRaw) && (size(nTrialsRaw,2) == nStim)
     assert(size(nTrialsRaw,1) >= max(v4Sites), ...
         'R_resp.nTrials has %d rows; need at least %d.', size(nTrialsRaw,1), max(v4Sites));
 else
-    error('R_resp.nTrials must be vector(384) or matrix(nChannels x 384).');
+    error('R.nTrials must be vector(%d) or matrix(nChannels x %d).', nStim, nStim);
 end
 
 %% Build per-site 4-condition time courses

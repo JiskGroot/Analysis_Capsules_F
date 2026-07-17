@@ -36,9 +36,9 @@ else
 end
 
 tallPath = fullfile(cfg.matDir, tallFile);
-colorTunePath = fullfile(cfg.matDir, colorTuneFile);
-resp3binPath = fullfile(cfg.matDir, resp3binFile);
-respPath = fullfile(cfg.matDir, respFile);
+colorTunePath = fullfile(cfg.resultsDir, colorTuneFile);
+resp3binPath = fullfile(cfg.resultsDir, resp3binFile);
+respPath = fullfile(cfg.resultsDir, respFile);
 
 assert(exist(tallPath, 'file') == 2, ...
     'Missing %s. Run Line_Stimuli_V4.m first.', tallPath);
@@ -117,7 +117,7 @@ end
 
 [nCh, nStim2, nBins] = size(R.meanAct);
 nStim = nStim2;
-assert(nStim == 384, 'Expected 384 stimuli.');
+assert(nStim >= 1, 'R must have at least one stimulus column.');
 assert(nCh == nV4, 'Localized response struct should have %d V4 rows, got %d.', nV4, nCh);
 assert(nStim2 == nStim, 'R.meanAct stimulus dim mismatch.');
 assert(size(R.timeWindows,1) == nBins, 'R.timeWindows rows must equal #bins.');
@@ -161,7 +161,7 @@ prefIsYellow = ci > 0;
 
 TallStimNums = arrayfun(@(x) x.stimNum, Tall_V4(:));
 [sortedStimNums, order] = sort(TallStimNums(:));
-assert(all(sortedStimNums(:).' == 1:nStim), 'Tall_V4.stimNum should cover 1..384.');
+assert(all(sortedStimNums(:).' == 1:nStim), 'Tall_V4.stimNum should cover 1..%d exactly.', nStim);
 TallSorted = Tall_V4(order);
 
 T0 = TallSorted(1).T;

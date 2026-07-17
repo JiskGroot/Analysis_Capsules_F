@@ -8,7 +8,7 @@ cx = 512; cy = 384;             % bitmap pixel corresponding to RF (0,0)
 flipY = true;   % try true first; if it's mirrored vertically, set false
 
 % --- Load bitmap ---
-bmpFile = fullfile(StimDir, sprintf('%03d.bmp', stimIdx));
+bmpFile = bmp_path(StimDir, stimIdx);
 I = imread(bmpFile);
 [H,W,~] = size(I);
 
@@ -50,7 +50,7 @@ legend({'V1','(0,0) at (512,384)'}, 'Location','best');
 
 % test rotation result first 
 I1 = I;
-I6 = imread(StimDir+"/061.bmp");
+I6 = imread(bmp_path(StimDir, 61));
 
 F1 = extract_capsule_axes(I1);
 F6 = extract_capsule_axes(I6);
@@ -117,7 +117,7 @@ tform = out.tform;   % <-- THIS is the one and only transform used for the bitma
 
 % --- plot on the reference bitmap ---
 figure; hold on;
-Iref = imread(fullfile(StimDir, sprintf('%03d.bmp', refIdx)));
+Iref = imread(bmp_path(StimDir, refIdx));
 ax = axes(); imshow(Iref,'Parent',ax); hold(ax,'on'); axis(ax,'image');
 scatter(ax, x_ref, y_ref, 14, 'filled');
 hold off

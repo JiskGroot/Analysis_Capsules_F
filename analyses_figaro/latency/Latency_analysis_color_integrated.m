@@ -93,9 +93,9 @@ N_SNR_Win = numel(SNR_Windows(1,:));
 %Computes the local SNR, i.e. the reliability of the visual response
 ComputeLocalSNR
 if Monkey == 1
-    save(fullfile(cfg.matDir, 'Nilson_SNR_local.mat'), 'SNR_local');
+    save(fullfile(cfg.resultsDir, 'Nilson_SNR_local.mat'), 'SNR_local');
 else
-    save(fullfile(cfg.matDir, 'Figaro_SNR_local.mat'), 'SNR_local');
+    save(fullfile(cfg.resultsDir, 'Figaro_SNR_local.mat'), 'SNR_local');
 end
 
 % compute the color response collapsed across the three cone conditions

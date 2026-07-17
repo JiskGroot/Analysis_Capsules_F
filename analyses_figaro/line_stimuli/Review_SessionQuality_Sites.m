@@ -25,7 +25,7 @@ P.correctCol = 9;
 P.correctVal = 1;
 P.dayCol = 11;
 P.sessions = [1 2 3];
-P.expectedMaxStim = 384;
+P.expectedMaxStim = [];  % [] = auto-detect from data
 P.chunkTrials = 200;
 P.preWindowMs = [-200 0];
 P.StartIdx = 1;
@@ -54,7 +54,7 @@ else
         'Monkey must be 1 (Nilson) or 2 (Figaro).');
 end
 
-capsPath = fullfile(cfg.matDir, sprintf('SNR_capsules_%s_d12.mat', char(monkeySuffix)));
+capsPath = fullfile(cfg.resultsDir, sprintf('SNR_capsules_%s_d12.mat', char(monkeySuffix)));
 trialRespPath = fullfile(cfg.dataRoot, monkeyFolder, 'ObjAtt_lines_normMUA.mat');
 trialInfoPath = fullfile(cfg.dataRoot, monkeyFolder, 'ObjAtt_lines_MUA_trials.mat');
 assert(exist(capsPath, 'file') == 2, 'Missing %s.', capsPath);

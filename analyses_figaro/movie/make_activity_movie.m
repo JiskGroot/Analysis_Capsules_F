@@ -43,10 +43,11 @@ X = [];
 Y = [];
 siteID = [];
 
-seenPair = false(384,1);
+nStim = numel(Tall);
+seenPair = false(nStim,1);
 
-for stimNum = 1:384
-    comp = complementaryStim(stimNum);
+for stimNum = 1:nStim
+    comp = complementaryStim(stimNum, nStim);
     pairKey = min(stimNum, comp);
     if seenPair(pairKey), continue; end
     seenPair(pairKey) = true;
@@ -75,7 +76,7 @@ for stimNum = 1:384
 
     X = [X; p(:,1)];
     Y = [Y; p(:,2)];
-    siteID = [siteID; sites(idx)];
+    siteID = [siteID; sites(idx)'];
 end
 
 fprintf('Geometry done: %d plotted RF points\n', numel(X));
@@ -125,22 +126,24 @@ fprintf('Rendering movie...\n');
 % 5) Loop time bins
 % ----------------------------------------------------------
 
-for tb = 1:70
+nFrames = size(R.timeWindows, 1);
 
-    fprintf('Time bin %d / 70\n', tb);
+for tb = 1:nFrames
+
+    fprintf('Time bin %d / %d\n', tb, nFrames);
 
     act = squeeze(double(R.meanAct(siteID, :, tb)));
 
     % Average complementary pairs
-    actPair = zeros(size(act,1),1);
+    actPair = zeros(numel(siteID),1);
     count = 0;
-    seenPair(:)=false;
+    seenPair(:) = false;
 
-    for stimNum = 1:384
-        comp = complementaryStim(stimNum);
+    for stimNum = 1:nStim
+        comp = complementaryStim(stimNum, nStim);
         pairKey = min(stimNum, comp);
         if seenPair(pairKey), continue; end
-        seenPair(pairKey)=true;
+        seenPair(pairKey) = true;
         count = count + 1;
         actPair = actPair + 0.5*(act(:,stimNum)+act(:,comp));
     end
@@ -155,8 +158,12 @@ for tb = 1:70
     hSc.CData = rgb;
     hSc.AlphaData = alpha;
 
-    title(sprintf('%d–%d ms', R.timeWindows(tb,1), R.timeWindows(tb,2)), ...
-          'Color','w','FontSize',16);
+    tMid = mean(R.timeWindows(tb,:));
+    title(sprintf('t = %.0f ms', tMid), 'Color','w','FontSize',16);
+    text(0.02, 0.98, sprintf('t = %.0f ms', tMid), ...
+        'Units','normalized','HorizontalAlignment','left','VerticalAlignment','top', ...
+        'FontSize',14,'FontWeight','bold','Color','w', ...
+        'BackgroundColor',[0 0 0 0.35],'Margin',4,'Parent',ax);
 
     drawnow;
 
@@ -167,4 +174,70 @@ end
 close(v);
 
 fprintf('Movie saved to %s\n', outFile);
+end
+
+% ---- Helper: perpendicular toward other arm ----
+function n = perpTowardOther(s_px, t_arm, t_other)
+v = t_arm - s_px;
+u = v / norm(v);
+w = t_other - s_px;
+w_perp = w - dot(w,u)*u;
+n = w_perp / norm(w_perp);
+end
+
+% ---- Helper: complementary stimulus pairing (blocks of 8) ----
+function comp = complementaryStim(i, nStim)
+block = floor((i-1)/8);
+pos   = mod(i-1,8) + 1;
+if pos <= 4
+    comp = block*8 + (pos+4);
+else
+    comp = block*8 + (pos-4);
+end
+comp = min(comp, nStim);
+end
+
+% ---- Helper: color + alpha mapping ----
+function [rgb, alpha] = valueToColorAlpha(z, alphaMax, alphaThresh, clipRange)
+zmin = clipRange(1);
+zmax = clipRange(2);
+
+mag = abs(z);
+magMax = max(abs([zmin zmax]));
+alphaGamma = 1.0;
+alphaMinNonZero = 0.08;
+
+t = (mag - alphaThresh) ./ max(1e-9, (magMax - alphaThresh));
+t = min(max(t, 0), 1);
+t = t .^ alphaGamma;
+
+alpha = alphaMinNonZero + (alphaMax - alphaMinNonZero) .* t;
+alpha(mag <= 0) = 0;
+
+rgb = zeros(numel(z),3);
+neg = z < 0;
+pos = z > 0;
+zer = ~neg & ~pos;
+
+c0_neg = [0.88 0.93 1.00];
+c1_neg = [0.00 0.70 1.00];
+cR = [1.00 0.10 0.10];
+cO = [1.00 0.60 0.05];
+cY = [1.00 1.00 0.15];
+
+if any(neg)
+    tN = min(max(z(neg) / zmin, 0), 1);
+    rgb(neg,:) = (1-tN).*c0_neg + tN.*c1_neg;
+end
+if any(pos)
+    tP = min(max(z(pos) / zmax, 0), 1);
+    rgbPos = (1-min(tP/0.6,1)).*cR + min(tP/0.6,1).*cO;
+    hi = tP > 0.6;
+    if any(hi)
+        t2 = (tP(hi)-0.6)/0.4;
+        rgbPos(hi,:) = (1-t2).*cO + t2.*cY;
+    end
+    rgb(pos,:) = rgbPos;
+end
+rgb(zer,:) = repmat([1 1 1], sum(zer), 1);
 end

@@ -9,7 +9,7 @@ cx = 512; cy = 384;             % bitmap pixel corresponding to RF (0,0)
 flipY = true;   % try true first; if it's mirrored vertically, set false
 
 %% --- Load bitmap ---
-bmpFile = fullfile(StimDir, sprintf('%03d.bmp', stimIdx));
+bmpFile = bmp_path(StimDir, stimIdx);
 I = imread(bmpFile);
 [H,W,~] = size(I);
 

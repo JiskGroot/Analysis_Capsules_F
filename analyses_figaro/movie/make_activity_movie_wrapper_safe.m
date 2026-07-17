@@ -78,8 +78,8 @@ for tb = 1:nFrames
     tw = R.timeWindows(tb,:);
 
     % choose what to display:
-    tMid = mean(tw); % midpoint in ms
-    label = sprintf('t = %.0f ms', tMid);                 % or: sprintf('%d–%d ms', tw(1), tw(2));
+    tMid = mean(tw); % midpoint in ms, relative to stimulus onset (0 = stim onset)
+    label = sprintf('t = %.0f ms', tMid);
 
     % place in normalized axes coordinates (0..1)
     text(ax, 0.02, 0.98, label, ...

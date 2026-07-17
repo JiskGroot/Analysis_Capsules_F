@@ -10,7 +10,7 @@ x_rf = x(goodGlobal);   % RF centers in "pixel offsets" relative to (0,0)
 y_rf = y(goodGlobal);
 NRF = numel(goodGlobal);
 
-I6 = imread(StimDir+"/061.bmp");
+I6 = imread(bmp_path(StimDir, 61));
 F6 = extract_capsule_axes(I6);
 refIdx    = 61;
 
@@ -28,7 +28,7 @@ All_RFs_y = nan(NRF,N_RF_meas);
 
 for StimLoop = 1:NStim/2
     stimIdx = StimLoop*2-1;
-    bmpFile = fullfile(StimDir, sprintf('%03d.bmp', stimIdx));
+    bmpFile = bmp_path(StimDir, stimIdx);
     I = imread(bmpFile);
     [H,W,~] = size(I);
     
@@ -74,7 +74,7 @@ for StimLoop = 1:NStim/2
 
 
 % --- plot on the reference bitmap ---
-    Iref = imread(fullfile(StimDir, sprintf('%03d.bmp', refIdx)));
+    Iref = imread(bmp_path(StimDir, refIdx));
     ax2 = subplot(1,2,2);
     imshow(Iref,'Parent',ax2); hold(ax2,'on'); axis(ax2,'image');
     scatter(ax2, x_ref, y_ref, 14, 'filled');

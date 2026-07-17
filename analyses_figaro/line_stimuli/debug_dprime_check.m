@@ -9,7 +9,7 @@ clc;
 cfg = config_figaro();
 
 load(fullfile(cfg.matDir, 'Tall_V1_lines_F.mat'));   % Tall_V1, ALLCOORDS, RTAB384
-R_resp = load_capsules_struct_exclusion_aware(fullfile(cfg.matDir, 'Resp_capsules_F_d12.mat'), 'F');
+R_resp = load_capsules_struct_exclusion_aware(fullfile(cfg.resultsDir, 'Resp_capsules_F_d12.mat'), 'F');
 load(fullfile(cfg.matDir, 'SNR_V1_byColor_byWindow_F.mat')); % SNR
 
 opts = struct();
@@ -31,10 +31,10 @@ nTrials = R_resp.nTrials;
 if isvector(nTrials)
     nTrials = nTrials(:)';
     perSiteTrials = false;
-elseif ismatrix(nTrials) && size(nTrials,2) == 384
+elseif ismatrix(nTrials) && size(nTrials,2) == nStim
     perSiteTrials = true;
 else
-    error('R_resp.nTrials must be vector(384) or matrix(nSites x 384).');
+    error('R_resp.nTrials must be vector(%d) or matrix(nSites x %d).', nStim, nStim);
 end
 
 b = SNR.muSpont(:);
@@ -51,7 +51,7 @@ sumY_TP  = zeros(nV1,1); sumY2_TP = zeros(nV1,1); N_TP = zeros(nV1,1);
 sumY_DY  = zeros(nV1,1); sumY2_DY = zeros(nV1,1); N_DY = zeros(nV1,1);
 sumY_DP  = zeros(nV1,1); sumY2_DP = zeros(nV1,1); N_DP = zeros(nV1,1);
 
-for stim = 1:384
+for stim = 1:nStim
     if ~isfield(Tall_V1(stim), 'T') || ~istable(Tall_V1(stim).T) || height(Tall_V1(stim).T) < max(v1Sites)
         continue;
     end

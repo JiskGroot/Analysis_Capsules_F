@@ -31,7 +31,7 @@ end
 
 gaussPath = fullfile(cfg.matDir, gaussFile);
 tallBasePath = fullfile(cfg.matDir, tallBaseFile);
-respPath = fullfile(cfg.matDir, respFile);
+respPath = fullfile(cfg.resultsDir, respFile);
 
 assert(exist(gaussPath, 'file') == 2, ...
     'Missing %s. Run GaussianOccupancy_Tuning_IT.m first.', gaussPath);
@@ -109,13 +109,13 @@ fprintf('Selected %d / %d IT sites with finite Gaussian-early centers\n', ...
 assert(~isempty(siteGlobalSel), ...
     'No IT sites passed the requested Gaussian-early color-selection criteria.');
 
-fprintf('Rebuilding 384-stimulus IT geometry for the selected Gaussian-early centers\n');
+fprintf('Rebuilding IT geometry for the selected Gaussian-early centers\n');
 Tall_IT_GaussianEarly = build_all_stim_tables(ALLCOORDS, RTAB384, x_rf, y_rf);
 
 R_resp = localize_response_rows_local(R_full, siteGlobalSel);
 [nSel, nStim, nBins] = size(R_resp.meanAct);
 assert(nSel == numel(siteGlobalSel), 'Localized response rows do not match selected IT sites.');
-assert(nStim == 384, 'Expected 384 stimuli in %s.', respFile);
+assert(nStim >= 1, 'R must have at least one stimulus column.');
 assert(size(R_resp.timeWindows, 1) == nBins, ...
     'R_resp.timeWindows rows must equal the number of bins.');
 
@@ -131,7 +131,7 @@ elseif ismatrix(nTrialsRaw) && (size(nTrialsRaw, 2) == nStim)
     assert(size(nTrialsRaw, 1) >= nSel, ...
         'R_resp.nTrials has %d rows; need at least %d.', size(nTrialsRaw, 1), nSel);
 else
-    error('R_resp.nTrials must be a vector(384) or matrix(nSites x 384).');
+    error('R.nTrials must be vector(%d) or matrix(nChannels x %d).', nStim, nStim);
 end
 
 [TallSorted, CC, Dist] = build_color_label_mats_local(Tall_IT_GaussianEarly, nSel, nStim); %#ok<ASGLU>

@@ -2,19 +2,19 @@
 % Attention modulation summary, still-frame diagnostics, and optional movie wrapper.
 
 %% Run switches
-RUN_HISTOGRAM = false;
-RUN_QC = false;
+RUN_HISTOGRAM = true;
+RUN_QC = true;
 RUN_POST_AFFINE_VALUES = true;
-RUN_PREP_ANCHOR_KNN = false;
-RUN_PREP_NOISE_SIGNAL = false;
-RUN_STILLS = false;
-RUN_MOVIE = false;
+RUN_PREP_ANCHOR_KNN = true;
+RUN_PREP_NOISE_SIGNAL = true;
+RUN_STILLS = true;
+RUN_MOVIE = true;
 RUN_GROUP_POLYGON_PREP = true;
-RUN_GROUP_POLYGON_STILLS = false;
-RUN_GROUP_POLYGON_MOVIE = false;
-RUN_GROUP_POLYGON_TIMESERIES = false;
+RUN_GROUP_POLYGON_STILLS = true;
+RUN_GROUP_POLYGON_MOVIE = true;
+RUN_GROUP_POLYGON_TIMESERIES = true;
 RUN_GROUP_POLYGON_SIGMOID_FIT = true;
-RUN_GROUP_POLYGON_EXGAUSS_FIT = false;
+RUN_GROUP_POLYGON_EXGAUSS_FIT = true;
 
 %% Central parameters
 P = struct();
@@ -24,8 +24,8 @@ P.groupN = 8;                        % number of along_GC quantile groups
 % P.resultTag = 'd12';                 % suffix for output files to avoid overwriting runs
 % P.targetWin = [300 310];             % target window request [ms] (nearest bin selected)
 %P.targetWinPre = [-100 -90];         % pre-stim control window (nearest bin)
-P.respCapsulesFile = 'Resp_capsules_F_d20.mat';
-P.resultTag = 'd20';
+P.respCapsulesFile = 'Resp_capsules_F_d12.mat';
+P.resultTag = 'd12';
 P.targetWin = [300 320];
 P.targetWinPre = [-100 -80];
 P.targetWin10 = P.targetWin;         % backwards-compatible alias
@@ -140,7 +140,7 @@ end
 
 %% Required context
 cfg = config_figaro();
-TabFile = 'ObjAtt_lines_monkeyN_20220201_B1';  % same ALLCOORDS for both monkeys
+TabFile = 'ObjAtt_lines_monkeyF_20240402_B1';
 hasSessionExclusions = ~isempty(site_session_exclusions("F"));
 
 Sgeo = load(fullfile(cfg.logsDir, TabFile));
@@ -148,9 +148,9 @@ assert(isfield(Sgeo, 'ALLCOORDS'), ...
     '%s must contain ALLCOORDS.', fullfile(cfg.logsDir, TabFile));
 ALLCOORDS = Sgeo.ALLCOORDS;
 
-Srtab = load(fullfile(cfg.logsDir, 'RTAB384.mat'));
+Srtab = load(fullfile(cfg.logsDir, 'RTAB216.mat'));
 assert(isfield(Srtab, 'RTAB384'), ...
-    '%s must contain RTAB384.', fullfile(cfg.logsDir, 'RTAB384.mat'));
+    '%s must contain RTAB384.', fullfile(cfg.logsDir, 'RTAB216.mat'));
 RTAB384 = Srtab.RTAB384;
 
 S = load(fullfile(cfg.matDir, 'Tall_V1_lines_F.mat'));
@@ -162,7 +162,7 @@ Tall_V1 = S.Tall_V1;
 clear R_resp OUT_postAffine GGROUP FITS FITG OUTTarget OUTPre
 
 %% Load 3-bin response + normalization and get baseline OUT3
-R3 = load_capsules_struct_exclusion_aware(fullfile(cfg.matDir, 'SNR_capsules_F_d12.mat'), "F", 'cfg', cfg, 'dayCol', 10);
+R3 = load_capsules_struct_exclusion_aware(fullfile(cfg.resultsDir, 'SNR_capsules_F_d12.mat'), "F", 'cfg', cfg, 'dayCol', 10);
 assert(isfield(R3, 'timeWindows') && size(R3.timeWindows,1) == 3, ...
     'Expected 3 time windows in SNR_capsules_F_d12.mat.');
 
@@ -317,7 +317,7 @@ end
 
 %% Load high-resolution response windows
 if RUN_QC || RUN_POST_AFFINE_VALUES || RUN_STILLS || RUN_MOVIE || RUN_GROUP_POLYGON_PREP || RUN_GROUP_POLYGON_STILLS || RUN_GROUP_POLYGON_MOVIE
-    R_resp = load_capsules_struct_exclusion_aware(fullfile(cfg.matDir, P.respCapsulesFile), "F", 'cfg', cfg, 'dayCol', 10);
+    R_resp = load_capsules_struct_exclusion_aware(fullfile(cfg.resultsDir, P.respCapsulesFile), "F", 'cfg', cfg, 'dayCol', 10);
 
     assert(isfield(R_resp, 'timeWindows') && size(R_resp.timeWindows,2) == 2, ...
         '%s must contain R.timeWindows as [nWindows x 2].', P.respCapsulesFile);
@@ -404,7 +404,7 @@ if RUN_POST_AFFINE_VALUES
         P.stimIDExample, Tall_V1, ALLCOORDS, RTAB384, R_resp, SNRnorm, ...
         'siteRange', P.siteRange, ...
         'excludeOverlap', true, ...
-        'stimIdx', 1:384, ...
+        'stimIdx', 1:numel(Tall_V1), ...
         'sigSiteMask', selectedMaskVals, ...
         'saveFile', outValuesFile, ...
         'verbose', true);

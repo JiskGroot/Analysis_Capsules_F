@@ -1,0 +1,147 @@
+% Render a visually driven V1 activity movie for the line-task stimulus set.
+%
+% Mirrors Make_V4_activity_movie.m for V1 channels (1:512).
+% Unlike V4/IT, Tall_V1_lines_F.mat does not embed ALLCOORDS or RTAB384,
+% so those are loaded from the log directory directly.
+
+Monkey = 2;              % 1 = Nilson, 2 = Figaro
+ExampleStimulus = 38;   % stimulus that defines the canonical projection frame for the movie
+SNRthr = 0.7;           % minimum onset SNR for the primary visually driven site set
+pTDthr = 0.05;          % p-value threshold for attention-modulation rescue
+NminMatched = 20;       % minimum matched T/D trial weight after color balancing for attention rescue
+MinObjectStim = 1;      % site must fall on target/distractor in at least this many stimuli
+UseExpandedSelection = true; % true: onset OR attention sites, false: onset-only sites
+OnlyOnObjects = false;  % true: render only target/distractor points, false: include background RFs too
+MarkerSize = 5;         % scatter marker size in the movie frames
+ForceRender = false;    % if false, skip rendering when the output movie already exists
+
+cfg = config_figaro();
+
+if Monkey == 1
+    monkeySuffix = "N";
+    tabFile = '';
+    error('Make_V1_activity_movie:NilsonNotConfigured', ...
+        'Set tabFile for Nilson before running this script.');
+elseif Monkey == 2
+    monkeySuffix = "F";
+    tabFile = "ObjAtt_lines_monkeyF_20240402_B1";
+    tallFile = 'Tall_V1_lines_F.mat';
+    resp3binFile = 'SNR_capsules_F_d12.mat';
+    respMovieFile = 'Resp_capsules_F_d12.mat';
+else
+    error('Make_V1_activity_movie:InvalidMonkey', ...
+        'Monkey must be 1 (Nilson) or 2 (Figaro).');
+end
+
+outFile = fullfile(cfg.figDirV1, ...
+    sprintf('V1_activity_movie_%s_stim%03d.mp4', char(monkeySuffix), ExampleStimulus));
+
+if exist(outFile, 'file') == 2 && ~ForceRender
+    fprintf('Skipping V1 movie render because output already exists:\n%s\n', outFile);
+    fprintf('Set ForceRender = true to re-render the movie.\n');
+    return;
+end
+
+tallPath = fullfile(cfg.matDir, tallFile);
+resp3binPath = fullfile(cfg.matDir, resp3binFile);
+respMoviePath = fullfile(cfg.matDir, respMovieFile);
+
+assert(exist(tallPath, 'file') == 2, ...
+    'Missing %s. Run Line_Stimuli.m first.', tallPath);
+assert(exist(resp3binPath, 'file') == 2, ...
+    'Missing %s. Run Analyse_Line_Stimuli.m first.', resp3binPath);
+assert(exist(respMoviePath, 'file') == 2, ...
+    'Missing %s. Create the high-resolution response summary first.', respMoviePath);
+
+% Load V1 geometry table.
+Stall = load(tallPath);
+assert(isfield(Stall, 'Tall_V1') && isstruct(Stall.Tall_V1), ...
+    '%s must contain struct Tall_V1.', tallFile);
+Tall_V1 = Stall.Tall_V1;
+
+% Tall_V1_lines_F.mat does not embed ALLCOORDS / RTAB384 (unlike V4/IT geometry files),
+% so load them from the log directory as Analyse_Line_Stimuli.m does.
+Sgeo = load(fullfile(cfg.logsDir, char(tabFile)));
+assert(isfield(Sgeo, 'ALLCOORDS'), 'Tab file %s must contain ALLCOORDS.', char(tabFile));
+ALLCOORDS = Sgeo.ALLCOORDS;
+Srtab = load(fullfile(cfg.logsDir, 'RTAB216.mat'));
+assert(isfield(Srtab, 'RTAB384'), 'RTAB216.mat must contain RTAB384.');
+RTAB384 = Srtab.RTAB384;
+
+RFrange = (1:512).';
+nV1 = numel(RFrange);
+siteRows = RFrange;
+
+% Count how many stimuli each site has a target/distractor RF assignment for.
+nTargetStim = zeros(nV1, 1);
+nDistrStim  = zeros(nV1, 1);
+for stim = 1:numel(Tall_V1)
+    T = Tall_V1(stim).T;
+    assign = string(T.assignment(siteRows));
+    nTargetStim = nTargetStim + (assign == "target");
+    nDistrStim  = nDistrStim  + (assign == "distractor");
+end
+nObjectStim = nTargetStim + nDistrStim;
+hasObjectRF = nObjectStim >= MinObjectStim;
+
+% 3-bin responses for site screening and normalization.
+R3_full = load_capsules_struct_exclusion_aware(resp3binPath, monkeySuffix, 'cfg', cfg);
+R3 = R3_full;
+R3.meanAct    = R3_full.meanAct(RFrange, :, :);
+R3.meanSqAct  = R3_full.meanSqAct(RFrange, :, :);
+if ismatrix(R3_full.nTrials) && size(R3_full.nTrials,1) >= max(RFrange)
+    R3.nTrials = R3_full.nTrials(RFrange, :);
+else
+    R3.nTrials = R3_full.nTrials;
+end
+
+SNR = compute_snr_per_color_sites(R3, Tall_V1, siteRows, 'Verbose', false);
+SNRmat = [SNR.yellowEarly(siteRows), SNR.yellowLate(siteRows), ...
+          SNR.purpleEarly(siteRows), SNR.purpleLate(siteRows)];
+[bestSNR, ~] = max(SNRmat, [], 2, 'omitnan');
+
+optsTD = struct('v1Sites', siteRows, 'timeIdx', 3, 'excludeOverlap', true, 'verbose', false);
+OUTtd = attention_modulation_V1_3bin(R3, Tall_V1, SNR, optsTD);
+
+matchedN = OUTtd.wY + OUTtd.wP;
+isOnsetDriven = hasObjectRF & isfinite(bestSNR) & (bestSNR > SNRthr);
+isAttentionMod = hasObjectRF & isfinite(OUTtd.pValueTD) & ...
+    (OUTtd.pValueTD < pTDthr) & (matchedN >= NminMatched);
+
+keepSitesPrimary = find(isOnsetDriven);
+keepSitesExpanded = find(isOnsetDriven | isAttentionMod);
+
+if UseExpandedSelection
+    siteIdx = keepSitesExpanded;
+    selectionLabel = 'onset OR attention';
+else
+    siteIdx = keepSitesPrimary;
+    selectionLabel = 'onset only';
+end
+
+assert(~isempty(siteIdx), ...
+    'No V1 sites passed the requested selection (%s).', selectionLabel);
+
+fprintf('Rendering V1 movie for monkey %s\n', char(monkeySuffix));
+fprintf('Example stimulus: %d\n', ExampleStimulus);
+fprintf('Selection: %s (%d sites)\n', selectionLabel, numel(siteIdx));
+fprintf('OnlyOnObjects: %d\n', OnlyOnObjects);
+fprintf('Output: %s\n', outFile);
+
+% High-resolution response struct for movie frames.
+R_resp_full = load_capsules_struct_exclusion_aware(respMoviePath, monkeySuffix, 'cfg', cfg);
+R_resp = R_resp_full;
+R_resp.meanAct    = R_resp_full.meanAct(RFrange, :, :);
+R_resp.meanSqAct  = R_resp_full.meanSqAct(RFrange, :, :);
+if ismatrix(R_resp_full.nTrials) && size(R_resp_full.nTrials,1) >= max(RFrange)
+    R_resp.nTrials = R_resp_full.nTrials(RFrange, :);
+else
+    R_resp.nTrials = R_resp_full.nTrials;
+end
+
+make_activity_movie_wrapper_safe(outFile, ...
+    Tall_V1, ALLCOORDS, RTAB384, ExampleStimulus, R_resp, SNR, ...
+    'UseOnlyV1', false, ...
+    'OnlyOnObjects', OnlyOnObjects, ...
+    'SiteIdx', siteIdx, ...
+    'MarkerSize', MarkerSize);

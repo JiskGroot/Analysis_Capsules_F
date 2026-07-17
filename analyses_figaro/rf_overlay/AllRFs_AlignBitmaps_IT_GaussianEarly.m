@@ -58,7 +58,7 @@ bitmapNums = choose_bitmap_numbers_local(cfg.stimDir, Opts);
 assert(any(bitmapNums == Opts.ReferenceBitmap), ...
     'Reference bitmap %d is not in the selected bitmap list.', Opts.ReferenceBitmap);
 
-refFile = fullfile(cfg.stimDir, sprintf('%03d.bmp', Opts.ReferenceBitmap));
+refFile = bmp_path(cfg.stimDir, Opts.ReferenceBitmap);
 assert(exist(refFile, 'file') == 2, 'Missing reference bitmap: %s', refFile);
 Iref = imread(refFile);
 [Href, Wref, ~] = size(Iref);
@@ -82,8 +82,8 @@ for iBmp = 1:nBmp
     perBitmap(iBmp).bmp = movingIdx;
 
     try
-        movFile = fullfile(cfg.stimDir, sprintf('%03d.bmp', movingIdx));
-        assert(exist(movFile, 'file') == 2, 'Missing bitmap %03d.', movingIdx);
+        movFile = bmp_path(cfg.stimDir, movingIdx);
+        assert(exist(movFile, 'file') == 2, 'Missing bitmap %d.', movingIdx);
         Imov = imread(movFile);
 
         if movingIdx == Opts.ReferenceBitmap
@@ -223,10 +223,14 @@ nums = 1:Opts.MaxBitmapNumberDefault;
 if Opts.UseOddBitmapsOnly
     nums = nums(mod(nums, 2) == 1);
 end
-files = dir(fullfile(stimDir, '*.bmp'));
+files = [dir(fullfile(stimDir, '*.bmp')); dir(fullfile(stimDir, '*.BMP'))];
 available = nan(numel(files), 1);
 for i = 1:numel(files)
-    tok = regexp(files(i).name, '^(\d+)\.bmp$', 'tokens', 'once');
+    % match BMP_N.BMP (local) or NNN.bmp (vs03 comp1)
+    tok = regexp(files(i).name, '^BMP_(\d+)\.BMP$', 'tokens', 'once');
+    if isempty(tok)
+        tok = regexp(files(i).name, '^(\d+)\.bmp$', 'tokens', 'once');
+    end
     if ~isempty(tok)
         available(i) = str2double(tok{1});
     end

@@ -29,8 +29,8 @@ else
 end
 
 tallPath = fullfile(cfg.matDir, tallFile);
-respPath = fullfile(cfg.matDir, respFile);
-resp3binPath = fullfile(cfg.matDir, resp3binFile);
+respPath = fullfile(cfg.resultsDir, respFile);
+resp3binPath = fullfile(cfg.resultsDir, resp3binFile);
 
 assert(exist(tallPath, 'file') == 2, ...
     'Missing %s. Run Line_Stimuli_V4.m first.', tallPath);
@@ -58,7 +58,7 @@ R3 = localize_response_rows_local(R3_full, RFrange);
 
 [nLocal, nStim, nBins] = size(R_resp.meanAct);
 assert(nLocal == nV4, 'Localized V4 rows do not match RFrange.');
-assert(nStim == 384, 'Expected 384 stimuli in %s.', respFile);
+assert(nStim >= 1, 'R must have at least one stimulus column.');
 assert(size(R_resp.timeWindows, 1) == nBins, ...
     'R_resp.timeWindows rows must equal the number of bins.');
 tCenters = mean(double(R_resp.timeWindows), 2);
@@ -120,7 +120,7 @@ elseif ismatrix(nTrialsRaw) && (size(nTrialsRaw, 2) == nStim)
     assert(size(nTrialsRaw, 1) >= nV4, ...
         'R_resp.nTrials has %d rows; need at least %d.', size(nTrialsRaw, 1), nV4);
 else
-    error('R_resp.nTrials must be a vector(384) or matrix(nSites x 384).');
+    error('R.nTrials must be vector(%d) or matrix(nChannels x %d).', nStim, nStim);
 end
 
 if Opts.NormalizeResponses

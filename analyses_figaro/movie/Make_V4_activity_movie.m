@@ -32,7 +32,7 @@ else
         'Monkey must be 1 (Nilson) or 2 (Figaro).');
 end
 
-outFile = fullfile(cfg.resultsDir, ...
+outFile = fullfile(cfg.figDirV4, ...
     sprintf('V4_activity_movie_%s_stim%03d.mp4', char(monkeySuffix), ExampleStimulus));
 
 if exist(outFile, 'file') == 2 && ~ForceRender

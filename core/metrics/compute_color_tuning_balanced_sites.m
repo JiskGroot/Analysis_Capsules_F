@@ -34,7 +34,7 @@ assert(isfield(DATA, 'meanAct') && isfield(DATA, 'meanSqAct') && isfield(DATA, '
 [nSitesTotal, nStim, nWin] = size(DATA.meanAct);
 assert(all(size(DATA.meanSqAct) == size(DATA.meanAct)), ...
     'DATA.meanSqAct must match DATA.meanAct.');
-assert(nStim == 384, 'Expected 384 stimuli, got %d.', nStim);
+assert(nStim >= 1, 'DATA.meanAct must have at least one stimulus column.');
 assert(nWin >= max([opt.WIN_EARLY, opt.WIN_LATE]), ...
     'DATA does not contain the requested time windows.');
 assert(numel(Tall) == nStim, 'Tall has %d entries but DATA has %d stimuli.', numel(Tall), nStim);
@@ -90,8 +90,8 @@ for stim = 1:nStim
     CC(:, stim) = strtrim(labs);
 end
 
-pairsA = zeros(192,1);
-pairsB = zeros(192,1);
+pairsA = zeros(floor(nStim/8)*4, 1);
+pairsB = zeros(floor(nStim/8)*4, 1);
 ip = 0;
 for stimA = 1:nStim
     pos = mod(stimA - 1, 8) + 1;
@@ -101,7 +101,9 @@ for stimA = 1:nStim
         pairsB(ip) = stimA + 4;
     end
 end
-assert(ip == 192, 'Expected 192 complementary pairs.');
+assert(ip > 0, 'No complementary pairs found in %d stimuli.', nStim);
+pairsA = pairsA(1:ip);
+pairsB = pairsB(1:ip);
 
 ColorTune = struct();
 ColorTune.siteRows = siteRows;

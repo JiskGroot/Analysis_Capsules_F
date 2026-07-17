@@ -76,11 +76,12 @@ assert(exist(trialInfoPath, 'file') == 2, 'Missing %s.', trialInfoPath);
 m1 = matfile(trialRespPath);
 m2 = matfile(trialInfoPath);
 ALLMAT = m2.ALLMAT;
+nStim = max(ALLMAT(isfinite(ALLMAT(:,P.stimCol)) & ALLMAT(:,P.stimCol) >= 1, P.stimCol));
 tb = double(m2.tb);
 tb = tb(:);
 
 stimPerTrial = double(ALLMAT(:, P.stimCol));
-trialInclude = isfinite(stimPerTrial) & stimPerTrial >= 1 & stimPerTrial <= 384 & ...
+trialInclude = isfinite(stimPerTrial) & stimPerTrial >= 1 & stimPerTrial <= nStim & ...
     (floor(stimPerTrial) == stimPerTrial);
 if P.onlyCorrect
     trialInclude = trialInclude & (double(ALLMAT(:, P.correctCol)) == P.correctVal);
@@ -105,16 +106,16 @@ end
 [respV4, siteKeepSessV4] = local_load_prestim_sites(m1, Main.SiteTableV4, Main.SiteTableV4.globalSite, ...
     Main.SiteTableV4.areaLocalSite, preIdx, trialIdx, monkeySuffix, P.sessions);
 
-trialIdxByStimSess = cell(384, numel(P.sessions));
+trialIdxByStimSess = cell(nStim, numel(P.sessions));
 for k = 1:numel(P.sessions)
     mSess = dayIncl == P.sessions(k);
-    for stim = 1:384
+    for stim = 1:nStim
         trialIdxByStimSess{stim, k} = find(mSess & (stimIncl == stim));
     end
 end
 
-[resZV1, nTrialsV1] = local_compute_residuals(respV1, stimIncl, dayIncl, P.sessions, 384, P.minTrialsPerStimSess, siteKeepSessV1);
-[resZV4, nTrialsV4] = local_compute_residuals(respV4, stimIncl, dayIncl, P.sessions, 384, P.minTrialsPerStimSess, siteKeepSessV4);
+[resZV1, nTrialsV1] = local_compute_residuals(respV1, stimIncl, dayIncl, P.sessions, nStim, P.minTrialsPerStimSess, siteKeepSessV1);
+[resZV4, nTrialsV4] = local_compute_residuals(respV4, stimIncl, dayIncl, P.sessions, nStim, P.minTrialsPerStimSess, siteKeepSessV4);
 
 pairMask = isfinite(Main.rfDistancePx) & (Main.rfDistancePx > P.rfMinPx);
 pairIdxUse = find(pairMask);

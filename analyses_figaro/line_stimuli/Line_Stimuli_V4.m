@@ -3,7 +3,7 @@
 % point so the existing V1 workflow stays unchanged.
 
 Monkey = 2; % 1 for Nilson, 2 for Figaro
-TabFile = "ObjAtt_lines_monkeyN_20220201_B1";
+TabFile = "ObjAtt_lines_monkeyF_20240402_B1";
 ExampleStimulus = 68;
 MakeExamplePlot = true;
 ForceRebuild = false;
@@ -26,7 +26,7 @@ skipBuild = exist(outFile, 'file') == 2 && ~ForceRebuild;
 
 cd(repoRoot);
 load(fullfile(logDir, TabFile));      % loads ALLCOORDS
-load(fullfile(logDir, 'RTAB384.mat'));
+load(fullfile(logDir, 'RTAB216.mat'));
 
 % Load RF centers/sizes and monkey-specific area ranges into the workspace.
 RFs

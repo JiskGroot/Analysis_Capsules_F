@@ -1,32 +1,43 @@
-% LogDir is defined in Line_Stimuli
+% LogDir is defined in Line_Stimuli (= cfg.logsDir from config_figaro)
 
-RandFile1 = "RANDTAB_ObjAtt_lines_monkeyN_20220131_B1";
-RandFile2 = "RANDTAB_ObjAtt_lines_monkeyN_20220131_B2";
-RandFile3 = "RANDTAB_ObjAtt_lines_monkeyN_20220131_B3";
-RandFile4 = "RANDTAB_ObjAtt_lines_monkeyN_20220131_B4";
-RandFile5 = "RANDTAB_ObjAtt_lines_monkeyN_20220201_B1";
-RandFile6 = "RANDTAB_ObjAtt_lines_monkeyN_20220201_B2";
-RandFile7 = "RANDTAB_ObjAtt_lines_monkeyN_20220201_B3";
-RandFile8 = "RANDTAB_ObjAtt_lines_monkeyN_20220201_B4";
-%RandFile9 = "RANDTAB_ObjAtt_lines_monkeyN_20220204_B4";  % this one did
-%not match the rest
+% RANDTAB sessions from the 3 neural recording days (April 2024 only).
+% Feb/Mar sessions used a different stimulus set (4 widths: 30.78/45.90/51.58/58.66)
+% and do not match the neural data (which has widths 30.78/39.28/45.90).
+RandFiles = {
+    "RANDTAB_ObjAtt_lines_monkeyF_20240402_B1"
+    "RANDTAB_ObjAtt_lines_monkeyF_20240402_B2"
+    "RANDTAB_ObjAtt_lines_monkeyF_20240402_B3"
+    "RANDTAB_ObjAtt_lines_monkeyF_20240403_B1"
+    "RANDTAB_ObjAtt_lines_monkeyF_20240403_B2"
+    "RANDTAB_ObjAtt_lines_monkeyF_20240404_B1"
+    "RANDTAB_ObjAtt_lines_monkeyF_20240404_B2"
+    "RANDTAB_ObjAtt_lines_monkeyF_20240404_B3"
+    "RANDTAB_ObjAtt_lines_monkeyF_20240404_B4"
+    "RANDTAB_ObjAtt_lines_monkeyF_20240405_B1"
+    "RANDTAB_ObjAtt_lines_monkeyF_20240405_B2"
+};
 
 % combine all RANDTABS in one, because single ones do not have all stimuli.
-load(LogDir+"/"+RandFile1);  RTAB=RANDTAB;
-load(LogDir+"/"+RandFile2);  RTAB=[RTAB;RANDTAB];
-load(LogDir+"/"+RandFile3);  RTAB=[RTAB;RANDTAB];
-load(LogDir+"/"+RandFile4);  RTAB=[RTAB;RANDTAB];
-load(LogDir+"/"+RandFile5);  RTAB=[RTAB;RANDTAB];
-load(LogDir+"/"+RandFile6);  RTAB=[RTAB;RANDTAB];
-load(LogDir+"/"+RandFile7);  RTAB=[RTAB;RANDTAB];
-load(LogDir+"/"+RandFile8);  RTAB=[RTAB;RANDTAB];
-%load(LogDir+"/"+RandFile9);  RTAB=[RTAB;RANDTAB];
+S = load(fullfile(LogDir, RandFiles{1}));  RTAB = S.RANDTAB;
+for k = 2:numel(RandFiles)
+    S = load(fullfile(LogDir, RandFiles{k}));
+    RTAB = [RTAB; S.RANDTAB]; %#ok<AGROW>
+end
 
-RTAB384 = nan(384, 8);   % output
-badStim  = [];           % stimuli with mismatches
-badCount = [];           % how many rows differ from the first
+% Determine the valid stimulus range from ALLCOORDS: only stim_1..stim_N
+% fields exist; RANDTAB may cover extra IDs from sessions with a larger set.
+TabFile = "ObjAtt_lines_monkeyF_20240402_B1";
+Scoords = load(fullfile(LogDir, TabFile), 'ALLCOORDS');
+allFields = fieldnames(Scoords.ALLCOORDS);
+stimFields = allFields(startsWith(allFields, 'stim_'));
+nStim = max(cellfun(@(f) str2double(f(6:end)), stimFields));
+RTAB = RTAB(RTAB(:,1) <= nStim, :);   % drop IDs beyond what ALLCOORDS covers
 
-for s = 1:384
+RTAB384 = nan(nStim, 8);   % output (216 rows for Figaro)
+badStim  = [];              % stimuli with mismatches
+badCount = [];              % how many rows differ from the first
+
+for s = 1:nStim
     idx = (RTAB(:,1) == s);
     if ~any(idx)
         % stimulus not present in RTAB; leave as NaNs (or error if you prefer)
@@ -53,5 +64,5 @@ else
     disp(table(badStim(:), badCount(:), 'VariableNames', {'stim','nMismatchingRows'}));
 end
 
-save(LogDir+"/"+"RTAB384.mat",'RTAB384');
-
+outName = sprintf('RTAB%d.mat', nStim);
+save(fullfile(LogDir, outName), 'RTAB384');

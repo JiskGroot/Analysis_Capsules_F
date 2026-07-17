@@ -45,11 +45,12 @@ useBesselCorrection = true; % variance within stimulus: n/(n-1) correction
 alpha = 0.05;              % significance threshold for paired histogram overlay
 
 cfg = config_figaro();
-legacyColorTunePath = fullfile(cfg.matDir, 'ColorTune_balanced_V1.mat');
+SaveResults = true;
+legacyColorTunePath = fullfile(cfg.resultsDir, 'ColorTune_balanced_V1_F.mat');
 loadedLegacyColorTune = false;
 
 nStim = size(R.meanAct, 2);
-assert(nStim == 384, 'Expected 384 stimuli.');
+assert(nStim >= 1, 'R.meanAct must have at least one stimulus column.');
 
 nTrialsRaw = double(R.nTrials);
 if isvector(nTrialsRaw)
@@ -105,7 +106,7 @@ for stimA = 1:nStim
     end
 end
 nPairs = numel(pairsA);
-assert(nPairs == 192, 'Expected 192 complementary pairs.');
+assert(nPairs > 0, 'No complementary pairs found in %d stimuli.', nStim);
 
 % -----------------------
 % Helper to accumulate balanced sums for a given site & window
@@ -334,8 +335,12 @@ if exist('sgtitle', 'file') == 2
     sgtitle(sprintf('V1 Color tuning, SNR>%.2f', SNRthr));
 end
 
-% Optional save
-% save('ColorTune_balanced_V1.mat','ColorTune');
+% Save result
+if SaveResults
+    outFile = fullfile(cfg.resultsDir, 'ColorTune_balanced_V1_F.mat');
+    save(outFile, 'ColorTune', '-v7.3');
+    fprintf('Saved V1 color tuning results to %s\n', outFile);
+end
 
 %% ---- local helper function ----
 function [muY,varY,muP,varP,NY,NP,colorIndex,dprime,z,p] = compute_metrics(sumY,sumY2,NY,sumP,sumP2,NP,useBessel)

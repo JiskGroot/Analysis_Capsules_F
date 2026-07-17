@@ -15,7 +15,7 @@ if isempty(lateIdx)
 end
 
 % Quartets per block of 8 stimuli: [1 2 5 6] and [3 4 7 8]
-nStim = 384;
+nStim = numel(Tall_V1);
 nBlocks = nStim / 8;
 nQuartets = nBlocks * 2;
 quartetMembers = zeros(nQuartets, 4);

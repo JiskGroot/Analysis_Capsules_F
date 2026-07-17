@@ -38,7 +38,7 @@ function OUT = compute_projected_delta_points_allbins( ...
 p = inputParser;
 p.addParameter('siteRange', 1:512, @(x) isnumeric(x) && isvector(x));
 p.addParameter('excludeOverlap', true, @(x) islogical(x) && isscalar(x));
-p.addParameter('stimIdx', 1:384, @(x) isnumeric(x) && isvector(x));
+p.addParameter('stimIdx', [], @(x) isempty(x) || (isnumeric(x) && isvector(x)));
 p.addParameter('sigSiteMask', [], @(x) isempty(x) || (islogical(x) && isvector(x)));
 p.addParameter('saveFile', '', @(x) ischar(x) || isstring(x));
 p.addParameter('verbose', true, @(x) islogical(x) && isscalar(x));
@@ -46,16 +46,21 @@ p.parse(varargin{:});
 opt = p.Results;
 
 siteRange = double(opt.siteRange(:)');
-stimList = double(opt.stimIdx(:)');
+nStimFull = numel(Tall_V1);
+if isempty(opt.stimIdx)
+    stimList = double(1:nStimFull);
+else
+    stimList = double(opt.stimIdx(:)');
+end
 nFrames = size(R_resp.timeWindows, 1);
 
 if isempty(stimList)
     error('compute_projected_delta_points_allbins:EmptyStimList', ...
         'stimIdx cannot be empty.');
 end
-if any(stimList < 1 | stimList > 384 | stimList ~= floor(stimList))
+if any(stimList < 1 | stimList > nStimFull | stimList ~= floor(stimList))
     error('compute_projected_delta_points_allbins:BadStimIdx', ...
-        'stimIdx must contain integer values in [1..384].');
+        'stimIdx must contain integer values in [1..%d].', nStimFull);
 end
 
 if isempty(opt.sigSiteMask)
@@ -93,9 +98,9 @@ else
 end
 
 % Quartet map: [1 2 5 6], [3 4 7 8] per block of 8.
-nBlocks = 384 / 8;
+nBlocks = floor(nStimFull / 8);
 nQuartets = nBlocks * 2;
-stimToQuartet = zeros(1, 384);
+stimToQuartet = zeros(1, nStimFull);
 quartetMembers = zeros(nQuartets, 4);
 q = 0;
 for bIdx = 0:(nBlocks-1)

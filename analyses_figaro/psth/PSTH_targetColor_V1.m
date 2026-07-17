@@ -14,8 +14,8 @@ Opts = normalize_opts_local(Opts);
 cfg = config_figaro();
 
 tallPath = fullfile(cfg.matDir, 'Tall_V1_lines_N.mat');
-respPath = fullfile(cfg.matDir, 'Resp_capsules_N_d12.mat');
-resp3binPath = fullfile(cfg.matDir, 'SNR_capsules_N_d12.mat');
+respPath = fullfile(cfg.resultsDir, 'Resp_capsules_N_d12.mat');
+resp3binPath = fullfile(cfg.resultsDir, 'SNR_capsules_N_d12.mat');
 
 assert(exist(tallPath, 'file') == 2, ...
     'Missing %s. Run Line_Stimuli.m first.', tallPath);
@@ -34,7 +34,7 @@ Tall_V1 = Sgeo.Tall_V1;
 if isfield(Sgeo, 'RTAB384')
     RTAB384 = Sgeo.RTAB384;
 else
-    rtabPath = fullfile(cfg.logsDir, 'RTAB384.mat');
+    rtabPath = fullfile(cfg.logsDir, 'RTAB216.mat');
     assert(exist(rtabPath, 'file') == 2, ...
         'Missing %s. Need RTAB384 to label target color.', rtabPath);
     Srtab = load(rtabPath);
@@ -50,7 +50,7 @@ R3 = localize_response_rows_local(R3_full, v1Sites);
 
 [nCh, nStim, nBins] = size(R_resp.meanAct);
 assert(nCh == nV1, 'Localized V1 response struct should have 512 rows.');
-assert(nStim == 384, 'Expected 384 stimuli in %s.', respPath);
+assert(nStim >= 1, 'R must have at least one stimulus column.');
 assert(size(R_resp.timeWindows, 1) == nBins, ...
     'R_resp.timeWindows rows must equal the number of bins.');
 tCenters = mean(double(R_resp.timeWindows), 2);
@@ -112,7 +112,7 @@ elseif ismatrix(nTrialsRaw) && (size(nTrialsRaw, 2) == nStim)
     assert(size(nTrialsRaw, 1) >= nV1, ...
         'R_resp.nTrials has %d rows; need at least %d.', size(nTrialsRaw, 1), nV1);
 else
-    error('R_resp.nTrials must be a vector(384) or matrix(nSites x 384).');
+    error('R.nTrials must be vector(%d) or matrix(nChannels x %d).', nStim, nStim);
 end
 
 if Opts.NormalizeResponses

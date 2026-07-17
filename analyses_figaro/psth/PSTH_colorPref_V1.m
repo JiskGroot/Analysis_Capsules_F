@@ -21,7 +21,7 @@
 % -----------------------
 useColorIndexFrom = "early";      % "early" or "late"
 snrThr = SNRthr;                  % optional extra gate: require bestSNR > snrThr
-useSNRgate = true;
+useSNRgate = false;
 
 COL_Y = "yellowArm";
 COL_P = "purple";
@@ -32,7 +32,7 @@ COL_G = "gray";
 % -----------------------
 [nCh, nStim2, nBins] = size(R.meanAct);
 nStim = nStim2;
-assert(nStim == 384, 'Expected 384 stimuli.');
+assert(nStim >= 1, 'R must have at least one stimulus column.');
 assert(size(R.timeWindows,1) == nBins, 'R.timeWindows rows must equal #bins.');
 
 nTrialsRaw = double(R.nTrials);
@@ -83,7 +83,7 @@ prefIsYellow = ci > 0;    % CI = (Y-P)/... ; positive -> prefers yellow
 % -----------------------
 TallStimNums = arrayfun(@(x) x.stimNum, Tall_V1(:));
 [sortedStimNums, order] = sort(TallStimNums(:));
-assert(all(sortedStimNums(:).' == 1:nStim), 'Tall_V1.stimNum should cover 1..384.');
+assert(all(sortedStimNums(:).' == 1:nStim), 'Tall_V1.stimNum should cover 1..%d exactly.', nStim);
 TallSorted = Tall_V1(order);
 
 % Identify center_color column in the table

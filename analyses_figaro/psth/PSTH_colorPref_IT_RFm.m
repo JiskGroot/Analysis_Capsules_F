@@ -29,8 +29,8 @@ else
 end
 
 tallPath = fullfile(cfg.matDir, tallFile);
-colorTunePath = fullfile(cfg.matDir, colorTuneFile);
-respPath = fullfile(cfg.matDir, respFile);
+colorTunePath = fullfile(cfg.resultsDir, colorTuneFile);
+respPath = fullfile(cfg.resultsDir, respFile);
 
 assert(exist(tallPath, 'file') == 2, ...
     'Missing %s. Run Line_Stimuli_IT.m first.', tallPath);
@@ -119,7 +119,7 @@ assert(~isempty(siteLocalSel), ...
 R_resp = localize_response_rows_local(R_full, siteGlobalSel);
 [nSel, nStim, nBins] = size(R_resp.meanAct);
 assert(nSel == numel(siteLocalSel), 'Localized response rows do not match selected IT sites.');
-assert(nStim == 384, 'Expected 384 stimuli in %s.', respFile);
+assert(nStim >= 1, 'R must have at least one stimulus column.');
 assert(size(R_resp.timeWindows, 1) == nBins, ...
     'R_resp.timeWindows rows must equal the number of bins.');
 
@@ -135,7 +135,7 @@ elseif ismatrix(nTrialsRaw) && (size(nTrialsRaw, 2) == nStim)
     assert(size(nTrialsRaw, 1) >= numel(siteGlobalSel), ...
         'R_resp.nTrials has %d rows; need at least %d.', size(nTrialsRaw, 1), numel(siteGlobalSel));
 else
-    error('R_resp.nTrials must be a vector(384) or matrix(nSites x 384).');
+    error('R.nTrials must be vector(%d) or matrix(nChannels x %d).', nStim, nStim);
 end
 
 [TallSorted, CC, Dist] = build_color_label_mats_local(Tall_IT, siteLocalSel, nStim);

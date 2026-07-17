@@ -35,9 +35,9 @@ COL_G = "gray";
 
 cfg = config_figaro();
 tallPath = fullfile(cfg.matDir, 'Tall_V1_lines_F.mat');
-colorTunePath = fullfile(cfg.matDir, 'ColorTune_balanced_V1_F.mat');
-respPath = fullfile(cfg.matDir, 'Resp_capsules_F_d12.mat');
-resp3binPath = fullfile(cfg.matDir, 'SNR_capsules_F_d12.mat');
+colorTunePath = fullfile(cfg.resultsDir, 'ColorTune_balanced_V1_F.mat');
+respPath = fullfile(cfg.resultsDir, 'Resp_capsules_F_d12.mat');
+resp3binPath = fullfile(cfg.resultsDir, 'SNR_capsules_F_d12.mat');
 snrNormPath = fullfile(cfg.matDir, 'SNR_V1_byColor_byWindow_F.mat');
 hasSessionExclusions = ~isempty(site_session_exclusions("F"));
 
@@ -75,7 +75,7 @@ ColorTuneDec.bestSNR = bestSNR3;
 % =========================
 [nCh, nStim2, nBins] = size(Rdec.meanAct);
 nStim = nStim2;
-assert(nStim == 384, 'Expected 384 stimuli.');
+assert(nStim >= 1, 'R must have at least one stimulus column.');
 assert(nStim2 == nStim, 'R.meanAct stimulus dim mismatch.');
 assert(all(size(Rdec.meanSqAct) == size(Rdec.meanAct)), 'R.meanSqAct must match R.meanAct size.');
 assert(size(Rdec.timeWindows,1) == nBins, 'R.timeWindows rows must equal #bins.');
@@ -100,11 +100,11 @@ tCenters = mean(Rdec.timeWindows, 2);  % nBins x 1
 % =========================
 switch lower(refWin)
     case "early"
-        ci = ColorTuneDec.early.colorIndex(:);   % 512x1
-        dp = ColorTuneDec.early.dprime(:);       % 512x1
+        ci = ColorTuneDec.early.colorIndex(v1Sites);   % 512x1
+        dp = ColorTuneDec.early.dprime(v1Sites);       % 512x1
     case "late"
-        ci = ColorTuneDec.late.colorIndex(:);
-        dp = ColorTuneDec.late.dprime(:);
+        ci = ColorTuneDec.late.colorIndex(v1Sites);
+        dp = ColorTuneDec.late.dprime(v1Sites);
     otherwise
         error('refWin must be "early" or "late".');
 end
@@ -141,7 +141,7 @@ useWeights = w(useSites);
 % =========================
 TallStimNums = arrayfun(@(x) x.stimNum, TallDec(:));
 [sortedStimNums, order] = sort(TallStimNums(:));
-assert(all(sortedStimNums(:).' == 1:nStim), 'Tall_V1.stimNum should cover 1..384.');
+assert(all(sortedStimNums(:).' == 1:nStim), 'Tall_V1.stimNum should cover 1..%d exactly.', nStim);
 TallSorted = TallDec(order);
 
 T0 = TallSorted(1).T;
@@ -170,7 +170,7 @@ for a = 1:nStim
     end
 end
 nPairs = numel(pairsA);
-assert(nPairs == 192, 'Expected 192 complementary pairs, got %d.', nPairs);
+assert(nPairs == 108, 'Expected 108 complementary pairs, got %d.', nPairs);
 fprintf('Using %d complementary pairs\n', nPairs);
 
 % =========================

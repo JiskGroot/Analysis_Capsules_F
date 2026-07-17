@@ -19,7 +19,7 @@ p.addParameter('correctCol', 9, @(x)isnumeric(x) && isscalar(x) && x>=1);
 p.addParameter('correctVal', 1, @(x)isnumeric(x) && isscalar(x));
 p.addParameter('dayCol', 11, @(x)isnumeric(x) && isscalar(x) && x>=1);
 p.addParameter('chunkTrials', 200, @(x)isnumeric(x) && isscalar(x) && x>=1);
-p.addParameter('expectedMaxStim', 384, @(x) isempty(x) || (isnumeric(x) && isscalar(x) && x>=1));
+p.addParameter('expectedMaxStim', [], @(x) isempty(x) || (isnumeric(x) && isscalar(x) && x>=1));
 p.addParameter('useCache', true, @(x)islogical(x) && isscalar(x));
 p.parse(pooledPath, monkeySuffix, varargin{:});
 opt = p.Results;
@@ -82,7 +82,7 @@ for iSess = 1:numel(wantSessions)
         'days', sess, ...
         'dayCol', opt.dayCol, ...
         'chunkTrials', opt.chunkTrials, ...
-        'expectedMaxStim', opt.expectedMaxStim, ...
+        'expectedMaxStim', size(Rpooled.meanAct, 2), ...
         'verbose', true);
     Split(iSess).sessionId = sess;
     Split(iSess).meanAct = meanAct;

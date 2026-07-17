@@ -9,7 +9,7 @@ R_yellow = findStimulusPairs_capsules_overlap_fast(folder, ...
     'MaxShiftPx',   3);
 
 pairs = R_yellow.pairs;
-files = string(R.files);
+files = string(R_yellow.files);
 disp([files(pairs(1:min(10,end),1)) files(pairs(1:min(10,end),2))])
 
 
@@ -23,7 +23,7 @@ R_purple = findStimulusPairs_capsules_overlap_fast(folder, ...
 
 
 pairs = R_purple.pairs;
-files = string(R.files);
+files = string(R_purple.files);
 disp([files(pairs(1:min(10,end),1)) files(pairs(1:min(10,end),2))])
 
 

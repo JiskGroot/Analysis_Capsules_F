@@ -83,7 +83,7 @@ tb = tb(:);
 
 stimAll = double(ALLMAT(:, P.stimCol));
 dayAll = double(ALLMAT(:, P.dayCol));
-trialInclude = isfinite(stimAll) & stimAll >= 1 & stimAll <= 384 & ...
+trialInclude = isfinite(stimAll) & stimAll >= 1 & stimAll <= nStim & ...
     (floor(stimAll) == stimAll);
 if P.onlyCorrect
     trialInclude = trialInclude & (double(ALLMAT(:, P.correctCol)) == P.correctVal);
@@ -114,9 +114,9 @@ end
 [respV4, siteKeepSessV4] = local_load_window_sites(m1, Main.SiteTableV4, Main.SiteTableV4.globalSite, ...
     sampleIdx, trialIdx, monkeySuffix, P.sessions);
 
-[resZV1, nTrialsV1] = local_compute_residuals_windows(respV1, stimIncl, dayIncl, P.sessions, 384, ...
+[resZV1, nTrialsV1] = local_compute_residuals_windows(respV1, stimIncl, dayIncl, P.sessions, nStim, ...
     P.minTrialsPerStimSess, siteKeepSessV1);
-[resZV4, nTrialsV4] = local_compute_residuals_windows(respV4, stimIncl, dayIncl, P.sessions, 384, ...
+[resZV4, nTrialsV4] = local_compute_residuals_windows(respV4, stimIncl, dayIncl, P.sessions, nStim, ...
     P.minTrialsPerStimSess, siteKeepSessV4);
 
 prevIncluded = nan(nTrialsIncl, 1);
@@ -337,7 +337,7 @@ end
 end
 
 function currCondByStim = local_pair_curr_ttdd(code1, code2)
-currCondByStim = zeros(384, 1, 'uint8');
+currCondByStim = zeros(nStim, 1, 'uint8');
 currCondByStim((code1 == 1) & (code2 == 1)) = 1; % TT
 currCondByStim((code1 == 2) & (code2 == 2)) = 2; % DD
 end

@@ -45,12 +45,12 @@ TallStimNums = arrayfun(@(x) x.stimNum, Tall_V1(:));
 assert(all(sortedStimNums(:).' == 1:nStim), 'Tall_V1.stimNum should cover 1..%d exactly.', nStim);
 TallSorted = Tall_V1(order);
 
-% Confirm T is table 512x18
+nSites = numel(v1Sites); % 512
+
+% Confirm T is table with nSites rows
 T0 = TallSorted(1).T;
 assert(istable(T0), 'Tall_V1(stim).T must be a table.');
-assert(all(size(T0) == [512 19]), 'Expected T to be 512x18, got %s.', mat2str(size(T0)));
-
-nSites = numel(v1Sites); % 512
+assert(size(T0,1) == nSites, 'Expected T to have %d rows, got %s.', nSites, mat2str(size(T0)));
 
 % -----------------------
 % PREALLOCATE

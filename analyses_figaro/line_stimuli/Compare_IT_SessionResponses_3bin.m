@@ -12,7 +12,7 @@ P.correctCol = 9;
 P.correctVal = 1;
 P.dayCol = 11;
 P.sessions = [1 2 3];
-P.expectedMaxStim = 384;
+P.expectedMaxStim = [];  % [] = auto-detect from data
 P.chunkTrials = 200;
 P.MinObjectStim = 1;
 P.TopKQuartets = 5;

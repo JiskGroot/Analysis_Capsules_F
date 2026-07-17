@@ -90,7 +90,7 @@ tb = tb(:);
 
 stimAll = double(ALLMAT(:, P.stimCol));
 dayAll = double(ALLMAT(:, P.dayCol));
-trialInclude = isfinite(stimAll) & stimAll >= 1 & stimAll <= 384 & ...
+trialInclude = isfinite(stimAll) & stimAll >= 1 & stimAll <= nStim & ...
     (floor(stimAll) == stimAll);
 if P.onlyCorrect
     trialInclude = trialInclude & (double(ALLMAT(:, P.correctCol)) == P.correctVal);
@@ -123,10 +123,10 @@ respV4Raw = local_load_prestim_subset(m1, Main.SiteTableV4.globalSite(siteRowsV4
 
 siteKeepSessV1 = local_site_keep(Main.SiteTableV1.globalSite(siteRowsV1), monkeySuffix, P.sessions);
 siteKeepSessV4 = local_site_keep(Main.SiteTableV4.globalSite(siteRowsV4), monkeySuffix, P.sessions);
-[resRawV1, ~] = local_compute_residuals(respV1Raw, stimIncl, dayIncl, P.sessions, 384, P.minTrialsPerStimSess, siteKeepSessV1);
-[resRawV4, ~] = local_compute_residuals(respV4Raw, stimIncl, dayIncl, P.sessions, 384, P.minTrialsPerStimSess, siteKeepSessV4);
-[resCorV1, ~] = local_compute_residuals(respV1Corr, stimIncl, dayIncl, P.sessions, 384, P.minTrialsPerStimSess, siteKeepSessV1);
-[resCorV4, ~] = local_compute_residuals(respV4Corr, stimIncl, dayIncl, P.sessions, 384, P.minTrialsPerStimSess, siteKeepSessV4);
+[resRawV1, ~] = local_compute_residuals(respV1Raw, stimIncl, dayIncl, P.sessions, nStim, P.minTrialsPerStimSess, siteKeepSessV1);
+[resRawV4, ~] = local_compute_residuals(respV4Raw, stimIncl, dayIncl, P.sessions, nStim, P.minTrialsPerStimSess, siteKeepSessV4);
+[resCorV1, ~] = local_compute_residuals(respV1Corr, stimIncl, dayIncl, P.sessions, nStim, P.minTrialsPerStimSess, siteKeepSessV1);
+[resCorV4, ~] = local_compute_residuals(respV4Corr, stimIncl, dayIncl, P.sessions, nStim, P.minTrialsPerStimSess, siteKeepSessV4);
 
 sessionCounts = arrayfun(@(s) nnz(dayIncl == s), P.sessions);
 sessionEnds = cumsum(sessionCounts);

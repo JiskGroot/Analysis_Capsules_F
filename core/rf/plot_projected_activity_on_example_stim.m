@@ -81,7 +81,7 @@ end
 
 % ---- Stimulus set ----
 if isempty(opt.StimIdx)
-    stimList = 1:384;
+    stimList = 1:numel(Tall);
 else
     stimList = opt.StimIdx(:)';
 end
@@ -99,7 +99,7 @@ scale(scale <= 1e-9) = 1e-9;
 X = []; Y = []; C = []; A = [];
 
 % To avoid double counting complementary pairs, only take the "lower" member of each pair.
-seenPair = false(384,1);
+seenPair = false(numel(Tall),1);
 
 for stimNum = stimList
     comp = complementaryStim(stimNum);
