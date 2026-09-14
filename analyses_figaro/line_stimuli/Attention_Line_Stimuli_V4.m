@@ -13,9 +13,9 @@ RUN_GROUP_POLYGON_STILLS = false;
 RUN_GROUP_POLYGON_MOVIE = false;
 RUN_GROUP_POLYGON_TIMESERIES = false;
 RUN_GROUP_POLYGON_SIGMOID_FIT = true;
+RUN_GROUP_POLYGON_TD_PROFILES = true;
 
 %% Central parameters
-Monkey = 2; % 1 = Nilson, 2 = Figaro
 ExampleStimulus = 38; % canonical projection frame
 TimeIdx3 = 3; % late window in the 3-bin summary
 pThresh = 0.05; % hard significance threshold
@@ -61,27 +61,17 @@ GroupSigmoidShowT50 = true; % show model t50 marker per group
 GroupSigmoidT50MarkerSize = 7; % marker size for model t50 points
 GroupSigmoidRegressionX = 'alongMid'; % regression x-axis: 'alongMid'|'groupIdx'|'nComb'
 GroupSigmoidExcludeHighestXRegression = false; % exclude highest-x point from t50 regression
+GroupTDProfileSmoothW = 3;             % moving-average bins for T/D response profile plot
 FrameRate = 10; % grouped movie frame rate
 Quality = 95; % grouped movie quality
 ReusePostAffine = true; % load saved post-affine export when available
 ReuseGrouped = true; % load saved grouped output when available
 
 cfg = config_figaro();
-
-if Monkey == 1
-    monkeySuffix = "N";
-    tallFile = 'Tall_V4_lines_N.mat';
-    resp3binFile = 'SNR_capsules_N_d12.mat';
-    respMovieFile = sprintf('Resp_capsules_N_%s.mat', RespMovieTag);
-elseif Monkey == 2
-    monkeySuffix = "F";
-    tallFile = 'Tall_V4_lines_F.mat';
-    resp3binFile = 'SNR_capsules_F_d12.mat';
-    respMovieFile = sprintf('Resp_capsules_F_%s.mat', RespMovieTag);
-else
-    error('Attention_Line_Stimuli_V4:InvalidMonkey', ...
-        'Monkey must be 1 (Nilson) or 2 (Figaro).');
-end
+monkeySuffix = "F";
+tallFile = 'Tall_V4_lines_F.mat';
+resp3binFile = 'SNR_capsules_F_d12.mat';
+respMovieFile = sprintf('Resp_capsules_F_%s.mat', RespMovieTag);
 
 siteInclusionMode = lower(string(SiteInclusionMode));
 siteWeightMode = lower(string(SiteWeightMode));
@@ -129,12 +119,12 @@ assert(exist(respMoviePath, 'file') == 2, ...
 Sgeo = load(tallPath);
 assert(isfield(Sgeo, 'Tall_V4') && isstruct(Sgeo.Tall_V4), ...
     '%s must contain struct Tall_V4.', tallFile);
-assert(isfield(Sgeo, 'ALLCOORDS') && isfield(Sgeo, 'RTAB384') && isfield(Sgeo, 'RFrange'), ...
-    '%s must contain Tall_V4, ALLCOORDS, RTAB384, and RFrange.', tallFile);
+assert(isfield(Sgeo, 'ALLCOORDS') && isfield(Sgeo, 'ALLTAB') && isfield(Sgeo, 'RFrange'), ...
+    '%s must contain Tall_V4, ALLCOORDS, ALLTAB, and RFrange.', tallFile);
 
 Tall_V4 = Sgeo.Tall_V4;
 ALLCOORDS = Sgeo.ALLCOORDS;
-RTAB384 = Sgeo.RTAB384;
+ALLTAB = Sgeo.ALLTAB;
 RFrange = Sgeo.RFrange(:);
 nV4 = numel(RFrange);
 siteRows = (1:nV4).';
@@ -278,7 +268,7 @@ end
 
 if isempty(OUT_postAffine)
     OUT_postAffine = compute_projected_delta_points_allbins( ...
-        ExampleStimulus, Tall_V4, ALLCOORDS, RTAB384, Rmovie, SNRnorm, ...
+        ExampleStimulus, Tall_V4, ALLCOORDS, ALLTAB, Rmovie, SNRnorm, ...
         'siteRange', siteRows, ...
         'excludeOverlap', ExcludeOverlap, ...
         'stimIdx', 1:numel(Tall_V4), ...
@@ -360,7 +350,7 @@ if RUN_GROUP_POLYGON_STILLS
     showStimPre = (winPreG(1) >= 0);
 
     hGroupTarget = plot_grouped_alonggc_polygon_frame( ...
-        ExampleStimulus, ALLCOORDS, RTAB384, GGROUP, timeIdxTargetG, ...
+        ExampleStimulus, ALLCOORDS, ALLTAB, GGROUP, timeIdxTargetG, ...
         'alphaFullAt', thrGrp, ...
         'colorRedAt', thrGrp, ...
         'cMaxFixed', cMaxGrp, ...
@@ -380,7 +370,7 @@ if RUN_GROUP_POLYGON_STILLS
         GroupN, winTargetG(1), winTargetG(2), ExampleStimulus), 'Color', 'w');
 
     hGroupPre = plot_grouped_alonggc_polygon_frame( ...
-        ExampleStimulus, ALLCOORDS, RTAB384, GGROUP, timeIdxPreG, ...
+        ExampleStimulus, ALLCOORDS, ALLTAB, GGROUP, timeIdxPreG, ...
         'alphaFullAt', thrGrp, ...
         'colorRedAt', thrGrp, ...
         'cMaxFixed', cMaxGrp, ...
@@ -426,7 +416,7 @@ if RUN_GROUP_POLYGON_MOVIE
     end
 
     MOV_GROUP = make_grouped_alonggc_polygon_movie( ...
-        outMovieGrouped, ExampleStimulus, ALLCOORDS, RTAB384, GGROUP, ...
+        outMovieGrouped, ExampleStimulus, ALLCOORDS, ALLTAB, GGROUP, ...
         'alphaFullAt', thrGrp, ...
         'colorRedAt', thrGrp, ...
         'cMaxFixed', cMaxGrp, ...
@@ -499,8 +489,31 @@ if RUN_GROUP_POLYGON_SIGMOID_FIT
     disp(FITS.summary(:, {'groupIdx','A','t50','t50SE','tauShared','rmse','nFitPoints','status'}));
 end
 
+%% Target / distractor response profiles per growth-cone group
+if RUN_GROUP_POLYGON_TD_PROFILES
+    if ~exist('GGROUP', 'var')
+        assert(exist(groupedFile, 'file') == 2, ...
+            'Grouped polygon file missing: %s. Run RUN_GROUP_POLYGON_PREP first.', groupedFile);
+        Sg = load(groupedFile);
+        assert(isfield(Sg, 'G') && isstruct(Sg.G), ...
+            'Grouped file %s must contain struct G.', groupedFile);
+        GGROUP = Sg.G;
+    end
+
+    TDPROF = plot_grouped_gc_td_profiles( ...
+        GGROUP, Rmovie, Tall_V4, SNRnorm, ...
+        'smoothW',        GroupTDProfileSmoothW, ...
+        'stimOnsetMs',    0, ...
+        'timeRef',        'center', ...
+        'excludeOverlap', ExcludeOverlap, ...
+        'useSiteWeights', UseSiteWeights, ...
+        'areaLabel',      sprintf('V4 monkey%s', monkeySuffix), ...
+        'verbose',        true);
+    set(TDPROF.fig, 'Name', sprintf('V4-%s T/D profiles by GC group N=%d', monkeySuffix, GroupN), ...
+        'NumberTitle', 'off');
+end
+
 V4Grouped = struct();
-V4Grouped.Monkey = Monkey;
 V4Grouped.monkeySuffix = monkeySuffix;
 V4Grouped.RFrange = RFrange;
 V4Grouped.OUT3 = OUT3;
@@ -514,4 +527,7 @@ V4Grouped.GGROUP = GGROUP;
 V4Grouped.groupedFile = groupedFile;
 if exist('FITS', 'var')
     V4Grouped.FITS = FITS;
+end
+if exist('TDPROF', 'var')
+    V4Grouped.TDPROF = TDPROF;
 end

@@ -38,14 +38,14 @@ assert(exist(resp3binPath, 'file') == 2, ...
 Sgeo = load(tallPath);
 assert(isfield(Sgeo, 'Tall_IT') && isstruct(Sgeo.Tall_IT), ...
     '%s must contain struct Tall_IT.', tallFile);
-assert(isfield(Sgeo, 'ALLCOORDS') && isfield(Sgeo, 'RTAB384'), ...
-    '%s must contain ALLCOORDS and RTAB384.', tallFile);
+assert(isfield(Sgeo, 'ALLCOORDS') && isfield(Sgeo, 'ALLTAB'), ...
+    '%s must contain ALLCOORDS and ALLTAB.', tallFile);
 assert(isfield(Sgeo, 'RFrange') && ~isempty(Sgeo.RFrange), ...
     '%s must contain non-empty RFrange.', tallFile);
 
 Tall_IT = Sgeo.Tall_IT;
 ALLCOORDS = Sgeo.ALLCOORDS;
-RTAB384 = Sgeo.RTAB384;
+ALLTAB = Sgeo.ALLTAB;
 RFrange = Sgeo.RFrange(:);
 
 nIT = numel(RFrange);
@@ -98,6 +98,18 @@ end
 
 assert(size(R3.meanAct,1) == nIT, 'Localized IT response rows do not match Tall_IT.');
 assert(size(R3.meanAct,2) == nStim, 'Localized IT response stimuli do not match Tall_IT.');
+
+% ── IT SNR inclusion mask (colour-independent, top-10% quartets) ──────────
+maskFile = fullfile(cfg.matDir, sprintf('IT_SNR_mask_%s.mat', char(monkeySuffix)));
+if exist(maskFile, 'file') == 2
+    Smask    = load(maskFile, 'keepSites');
+    keepMask = false(nIT, 1);
+    keepMask(Smask.keepSites) = true;
+    fprintf('IT SNR mask: %d / %d sites retained.\n', nnz(keepMask), nIT);
+else
+    keepMask = true(nIT, 1);
+    warning('IT_SNR_mask:Missing', 'IT SNR mask not found — using all sites.');
+end
 
 % Reuse the standard by-color SNR helper for spontaneous mean/noise.
 SNR = compute_snr_per_color_sites(R3, Tall_IT, siteRows, 'Verbose', true);
@@ -224,7 +236,7 @@ for iSite = 1:nIT
 end
 
 quartetRespScore = max(topKAbsQuartetEarly, topKAbsQuartetLate);
-isResponsiveQuartet = hasObjectRF & isfinite(quartetRespScore) & (quartetRespScore > RespThr);
+isResponsiveQuartet = hasObjectRF & isfinite(quartetRespScore) & (quartetRespScore > RespThr) & keepMask;
 
 isExcEarly = isfinite(signedAllEarly) & (signedAllEarly > RespThr);
 isSuppEarly = isfinite(signedAllEarly) & (signedAllEarly < -RespThr);
@@ -300,12 +312,12 @@ title(sprintf('IT along\\_GC for responsive sites (%s, top-%d > %.2f, N=%d value
     char(monkeySuffix), TopKQuartets, RespThr, numel(xAlong)));
 grid on;
 
-h = plot_projected_RFs_on_example_stim(Tall_IT, ALLCOORDS, RTAB384, ExampleStimulus, ...
+h = plot_projected_RFs_on_example_stim(Tall_IT, ALLCOORDS, ALLTAB, ExampleStimulus, ...
     'MarkerSize', 4, 'Alpha', 0.15); %#ok<NASGU>
 title(sprintf('All projected IT RFs on stim %d', ExampleStimulus));
 
 if any(hasObjectRF)
-    h = plot_projected_RFs_on_example_stim(Tall_IT, ALLCOORDS, RTAB384, ExampleStimulus, ...
+    h = plot_projected_RFs_on_example_stim(Tall_IT, ALLCOORDS, ALLTAB, ExampleStimulus, ...
         'MarkerSize', 5, 'Alpha', 0.25, 'SiteIdx', find(hasObjectRF)); %#ok<NASGU>
     title(sprintf('IT RFs with object assignments on stim %d', ExampleStimulus));
 end

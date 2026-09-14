@@ -12,8 +12,8 @@ m2 = matfile(fullfile(cfg.dataRoot, 'Figaro', 'ObjAtt_lines_MUA_trials.mat'));
 tb = m2.tb;
 Sgeo = load(fullfile(cfg.logsDir, TabFile));
 ALLCOORDS = Sgeo.ALLCOORDS;
-Srtab = load(fullfile(cfg.logsDir, 'RTAB216.mat'));
-RTAB384 = Srtab.RTAB384;
+Srtab = load(fullfile(cfg.logsDir, 'RANDTAB_lines_monkeyF_BMP.mat'));
+ALLTAB = Srtab.ALLTAB;
 
 load(fullfile(cfg.matDir, "Tall_V1_lines_F.mat")); % load the RF information for each of 384 stimuli
 
@@ -22,7 +22,7 @@ load(fullfile(cfg.matDir, "Tall_V1_lines_F.mat")); % load the RF information for
 
 timeWindows_SNR = [-200 0; 40 240; 300 500];
 [meanActSNR, meanSqActSNR, nTrials, stimList] = ...
-   avg_byStim(m1, m2, timeWindows_SNR, 'days', [1 2 3], 'dayCol', 10, 'expectedMaxStim', size(RTAB384,1));  % dayCol=10 for Figaro
+   avg_byStim(m1, m2, timeWindows_SNR, 'days', [1 2 3], 'dayCol', 10, 'expectedMaxStim', size(ALLTAB,1));  % dayCol=10 for Figaro
 R.meanAct   = meanActSNR;R.meanSqAct = meanSqActSNR;R.nTrials   = nTrials;
 R.stimList  = stimList;R.timeWindows = timeWindows_SNR;R.tb = tb;
 R.file_m1 = m1;R.file_m2 = m2;
@@ -90,10 +90,10 @@ fprintf('Color rescue-only sites (pColor < %.3f): %d\n', ...
 fprintf('Total kept sites (union): %d / 512\n', numel(keepSites));
 
 ExampleStimulus = 38;
-h = plot_projected_RFs_on_example_stim(Tall_V1, ALLCOORDS, RTAB384, ExampleStimulus, ...
+h = plot_projected_RFs_on_example_stim(Tall_V1, ALLCOORDS, ALLTAB, ExampleStimulus, ...
     'MarkerSize', 4, 'Alpha', 0.15);
 
-h = plot_projected_RFs_on_example_stim(Tall_V1, ALLCOORDS, RTAB384, ExampleStimulus, ...
+h = plot_projected_RFs_on_example_stim(Tall_V1, ALLCOORDS, ALLTAB, ExampleStimulus, ...
     'MarkerSize', 4, 'Alpha', 0.15,'SiteIdx', keepSites);
 
 % look at distribution of RFs along the curve
@@ -141,7 +141,7 @@ winSize = 10;                 % ms
 edges = -200:winSize:500;     % window edges
 timeWindowsResp = [edges(1:end-1).'  edges(2:end).'];
 [meanActResp, meanSqActResp, nTrials, stimList] = ...
-   avg_byStim(m1, m2, timeWindowsResp, 'days', [1 2 3], 'dayCol', 10, 'expectedMaxStim', size(RTAB384,1));  % dayCol=10 for Figaro
+   avg_byStim(m1, m2, timeWindowsResp, 'days', [1 2 3], 'dayCol', 10, 'expectedMaxStim', size(ALLTAB,1));  % dayCol=10 for Figaro
 
 R.meanAct   = meanActResp;R.meanSqAct = meanSqActResp;R.nTrials   = nTrials;
 R.stimList  = stimList;R.timeWindows = timeWindowsResp;R.tb = tb;
@@ -162,9 +162,9 @@ PSTH_colorPref_V1;            % best vs worst color response for tuned
 Color_decoding_V1;
 
 % Plot activity overlay on example stimulus, time bin 30
-h = plot_projected_activity_on_example_stim(Tall_V1, ALLCOORDS, RTAB384, ExampleStimulus, R_resp, SNR, ...
+h = plot_projected_activity_on_example_stim(Tall_V1, ALLCOORDS, ALLTAB, ExampleStimulus, R_resp, SNR, ...
     'TimeBin', 4, 'UseOnlyV1', true, 'OnlyOnObjects', false, 'MarkerSize', 5, 'SiteIdx', keepSites);
-h = plot_projected_activity_on_example_stim(Tall_V1, ALLCOORDS, RTAB384, ExampleStimulus, R_resp, SNR, ...
+h = plot_projected_activity_on_example_stim(Tall_V1, ALLCOORDS, ALLTAB, ExampleStimulus, R_resp, SNR, ...
     'TimeBin', 24, 'UseOnlyV1', true, 'OnlyOnObjects', false, 'MarkerSize', 5, 'SiteIdx', keepSites);
 
 
@@ -173,9 +173,9 @@ h = plot_projected_activity_on_example_stim(Tall_V1, ALLCOORDS, RTAB384, Example
 % Reload Tall_V1 from disk to guard against variable state from V4/IT scripts
 load(fullfile(cfg.matDir, 'Tall_V1_lines_F.mat'), 'Tall_V1');
 
-make_activity_movie(Tall_V1, ALLCOORDS, RTAB384, ExampleStimulus, R_resp, SNR, ...
+make_activity_movie(Tall_V1, ALLCOORDS, ALLTAB, ExampleStimulus, R_resp, SNR, ...
     fullfile(cfg.figDirV1, 'V1_activity_movie_F.mp4'));
 
 make_activity_movie_wrapper_safe(fullfile(cfg.figDirV1, 'V1_activity_movie_keepSites_F.mp4'), ...
-     Tall_V1, ALLCOORDS, RTAB384, ExampleStimulus, R_resp, SNR, 'UseOnlyV1', true,'OnlyOnObjects', false, ...
+     Tall_V1, ALLCOORDS, ALLTAB, ExampleStimulus, R_resp, SNR, 'UseOnlyV1', true,'OnlyOnObjects', false, ...
      'SiteIdx', keepSites, 'MarkerSize', 5);

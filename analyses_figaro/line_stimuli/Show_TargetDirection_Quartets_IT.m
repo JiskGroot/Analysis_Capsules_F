@@ -75,11 +75,11 @@ assert(isfield(BASE, 'FitLate') && isfield(BASE, 'QuartetTable') && ...
     isfield(BASE, 'deltaQuartetLate') && isfield(BASE, 'RFrange'), ...
     'Base OUT is missing required fields.');
 
-Stall = load(tallPath, 'ALLCOORDS', 'RTAB384', 'RFrange', 'Tall_IT');
-assert(isfield(Stall, 'ALLCOORDS') && isfield(Stall, 'RTAB384') && isfield(Stall, 'RFrange') && ...
-    isfield(Stall, 'Tall_IT'), '%s must contain ALLCOORDS, RTAB384, RFrange, and Tall_IT.', tallPath);
+Stall = load(tallPath, 'ALLCOORDS', 'ALLTAB', 'RFrange', 'Tall_IT');
+assert(isfield(Stall, 'ALLCOORDS') && isfield(Stall, 'ALLTAB') && isfield(Stall, 'RFrange') && ...
+    isfield(Stall, 'Tall_IT'), '%s must contain ALLCOORDS, ALLTAB, RFrange, and Tall_IT.', tallPath);
 ALLCOORDS = Stall.ALLCOORDS;
-RTAB384 = Stall.RTAB384;
+ALLTAB = Stall.ALLTAB;
 RFrange = Stall.RFrange(:);
 Tall_IT = Stall.Tall_IT;
 
@@ -221,7 +221,7 @@ for ii = 1:numel(siteSel)
     Site(ii).rfYpx = Site(ii).rfYpx(ordShown);
 
     if P.makeFigures
-        make_site_figure(ALLCOORDS, RTAB384, Site(ii), char(monkeySuffix));
+        make_site_figure(ALLCOORDS, ALLTAB, Site(ii), char(monkeySuffix));
     end
 end
 
@@ -301,7 +301,7 @@ muPair = sum(nUse(:) .* muUse(:)) / sum(nUse(:));
 pairMeanNorm = (muPair - muSpont) / sdSpont;
 end
 
-function make_site_figure(ALLCOORDS, RTAB384, S, monkeySuffix)
+function make_site_figure(ALLCOORDS, ALLTAB, S, monkeySuffix)
 nQ = numel(S.quartetIdx);
 figW = max(1500, 245 * nQ + 360);
 figH = 500;
@@ -323,7 +323,7 @@ for j = 1:nQ
     x0 = left + (j - 1) * (quartetW + qGap);
     ax = axes('Parent', fig, 'Position', [x0 panelY quartetW panelH]);
     [img, H, W, footerH, xRF, yRF, xFig, yFig, xBack, yBack] = render_target_gray_stim( ...
-        ALLCOORDS, RTAB384, S.stimShown(j), S.rfXpx(j), S.rfYpx(j));
+        ALLCOORDS, ALLTAB, S.stimShown(j), S.rfXpx(j), S.rfYpx(j));
     imshow(img, 'Parent', ax, 'InitialMagnification', 'fit');
     axis(ax, 'image');
     axis(ax, 'off');
@@ -560,8 +560,8 @@ thetaCurve = [thetaSort; thetaSort(1) + 360];
 deltaCurve = [deltaSm; deltaSm(1)];
 end
 
-function [imgGray, H, W, footerH, xRFout, yRFout, xFigOut, yFigOut, xBackOut, yBackOut] = render_target_gray_stim(ALLCOORDS, RTAB384, stimNum, xRFpx, yRFpx)
-[~, masks, meta] = render_stim_with_masks2(ALLCOORDS, RTAB384, stimNum, 'DrawDots', false);
+function [imgGray, H, W, footerH, xRFout, yRFout, xFigOut, yFigOut, xBackOut, yBackOut] = render_target_gray_stim(ALLCOORDS, ALLTAB, stimNum, xRFpx, yRFpx)
+[~, masks, meta] = render_stim_with_masks2(ALLCOORDS, ALLTAB, stimNum, 'DrawDots', false);
 H0 = meta.imageSize(2);
 W0 = meta.imageSize(1);
 dispW = 320;

@@ -84,7 +84,7 @@ plot_stim_with_RFs(ALLCOORDS, RTAB384, stimNum, x_rf(sites_bg), y_rf(sites_bg));
 % build the table with all RF placements across 384 stimuli, only based on
 % ALLCOORDS and RTAB384, right now only for day 1 and 2
 
-% Tall_V1 = build_all_stim_tables(ALLCOORDS, RTAB384, x_rf, y_rf);
-% save('Tall_V1_lines.mat', 'Tall_V1');  % I later added _N for Nilson
+Tall_V1 = build_all_stim_tables(ALLCOORDS, RTAB384, x_rf, y_rf);
+save(fullfile(cfg.resultsDir,'Tall_V1_lines_N.mat'), 'Tall_V1');  % I later added _N for Nilson
 
 % after this: find all trials 

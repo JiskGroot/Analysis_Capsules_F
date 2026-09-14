@@ -128,6 +128,18 @@ else
     assert(size(R3.meanAct,1) == nIT, 'Localized IT response rows do not match Tall_IT.');
     assert(size(R3.meanAct,2) == nStim, 'Localized IT response stimuli do not match Tall_IT.');
 
+    % ── IT SNR inclusion mask (colour-independent, top-10% quartets) ──────
+    maskFile = fullfile(cfg.matDir, sprintf('IT_SNR_mask_%s.mat', char(monkeySuffix)));
+    if exist(maskFile, 'file') == 2
+        Smask    = load(maskFile, 'keepSites');
+        keepMask = false(nIT, 1);
+        keepMask(Smask.keepSites) = true;
+        fprintf('IT SNR mask: %d / %d sites retained.\n', nnz(keepMask), nIT);
+    else
+        keepMask = true(nIT, 1);
+        warning('IT_SNR_mask:Missing', 'IT SNR mask not found — using all sites.');
+    end
+
     SNR = compute_snr_per_color_sites(R3, Tall_IT, siteRows, 'Verbose', false);
     muSpont = SNR.muSpont(siteRows);
     sdSpont = SNR.sdSpont(siteRows);
@@ -148,6 +160,7 @@ else
     tFit = tic;
 
     for iSite = 1:nIT
+        if ~keepMask(iSite), continue; end
         yEarly = signedQuartetEarly(iSite, :).';
         yLate = signedQuartetLate(iSite, :).';
         vEarly = varQuartetEarly(iSite, :).';

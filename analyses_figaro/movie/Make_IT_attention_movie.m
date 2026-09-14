@@ -1,4 +1,4 @@
-﻿% Render an IT attention-effect movie for the line-task stimulus set.
+% Render an IT attention-effect movie for the line-task stimulus set.
 %
 % This mirrors the active V4 post-affine movie path, but uses the IT
 % RF.m-center geometry and the IT validity/responsiveness gate from
@@ -7,8 +7,8 @@
 Monkey = 2; % 1 = Nilson, 2 = Figaro
 ExampleStimulus = 38; % canonical projection frame for the movie
 TimeIdx3 = 3; % late window in the 3-bin summary
-pTDthr = 0.05; % hard significance threshold for site inclusion
-ExcludeOverlap = true; % match the V1/V4 attention analysis
+pTDthr = 0.1; % hard significance threshold for site inclusion
+ExcludeOverlap = false; % match the V1/V4 attention analysis
 RespMovieTag = 'd12'; % use 20 ms bins for the time-resolved movie (Figaro uses d12)
 FrameRate = 10; % movie frame rate
 Quality = 95; % MPEG-4 writer quality
@@ -18,13 +18,13 @@ PlotBgColor = [0.5 0.5 0.5];
 PlotCLow = [0.50 0.50 0.50];
 PlotCHigh = [0.85 0.05 0.05];
 HotScale = true;
-ColorHotMaxFactor = 8.0;
-HardAlphaCutoff = true;
-PrepK = 80; % K used for the final post-affine movie; larger K visibly oversmooths IT late frames
+ColorHotMaxFactor = 3.0;
+HardAlphaCutoff = false;
+PrepK = 50; % K used for the final post-affine movie; larger K visibly oversmooths IT late frames
 PrepKList = [10 50 80 100 130]; % calibration sweep — capped below Figaro IT site count (~156)
 PreEndMs = 0; % pre bins satisfy window end <= this time
 PostStartMs = 300; % post bins satisfy window start >= this time
-PreQuantilePct = 99; % threshold from pre-stim pooled absolute values (99.98 returns 0 for small IT site counts)
+PreQuantilePct = 98; % threshold from pre-stim pooled absolute values (99.98 returns 0 for small IT site counts)
 AlphaFloorPct = 80; % retained for parity with V1/V4 prep summary
 CMaxPostPct = 95; % color max suggestion from post-stim pooled values
 UseSiteWeights = true; % reliability-weighted KNN averaging
@@ -32,19 +32,19 @@ GroupWeightLambda = 1e-6; % stabilizer in the reliability denominator
 GroupWeightUseNmatch = true; % multiply weights by sqrt(wY + wP)
 GroupWeightClipPct = 95; % cap extreme positive weights
 MinObjectStim = 1; % IT validity gate, same as Attention_Histogram_IT_RFm
-RespThr = 0.7; % IT early quartet-responsiveness threshold
+RespThr = 0.5; % IT early quartet-responsiveness threshold
 TopKQuartets = 5; % IT responsiveness score uses top-k quartets
 ReusePostAffine = true; % load saved post-affine export when available
-ForceRender = false; % if false, skip when the output movie already exists
-
-cfg = config_figaro();
+ForceRender = true; % if false, skip when the output movie already exists
 
 if Monkey == 1
+    cfg = config();
     monkeySuffix = "N";
     tallFile = 'Tall_IT_lines_N.mat';
     resp3binFile = 'SNR_capsules_N_d12.mat';
     respMovieFile = sprintf('Resp_capsules_N_%s.mat', RespMovieTag);
 elseif Monkey == 2
+    cfg = config_figaro();
     monkeySuffix = "F";
     tallFile = 'Tall_IT_lines_F.mat';
     resp3binFile = 'SNR_capsules_F_d12.mat';
@@ -86,12 +86,12 @@ assert(exist(respMoviePath, 'file') == 2, ...
 Sgeo = load(tallPath);
 assert(isfield(Sgeo, 'Tall_IT') && isstruct(Sgeo.Tall_IT), ...
     '%s must contain struct Tall_IT.', tallFile);
-assert(isfield(Sgeo, 'ALLCOORDS') && isfield(Sgeo, 'RTAB384') && isfield(Sgeo, 'RFrange'), ...
-    '%s must contain Tall_IT, ALLCOORDS, RTAB384, and RFrange.', tallFile);
+assert(isfield(Sgeo, 'ALLCOORDS') && isfield(Sgeo, 'ALLTAB') && isfield(Sgeo, 'RFrange'), ...
+    '%s must contain Tall_IT, ALLCOORDS, ALLTAB, and RFrange.', tallFile);
 
 Tall_IT = Sgeo.Tall_IT;
 ALLCOORDS = Sgeo.ALLCOORDS;
-RTAB384 = Sgeo.RTAB384;
+ALLTAB = Sgeo.ALLTAB;
 RFrange = Sgeo.RFrange(:);
 nIT = numel(RFrange);
 siteRows = (1:nIT).';
@@ -196,7 +196,7 @@ end
 
 if isempty(OUT_postAffine)
     OUT_postAffine = compute_projected_delta_points_allbins( ...
-        ExampleStimulus, Tall_IT, ALLCOORDS, RTAB384, Rmovie, SNRnorm, ...
+        ExampleStimulus, Tall_IT, ALLCOORDS, ALLTAB, Rmovie, SNRnorm, ...
         'siteRange', siteRows, ...
         'excludeOverlap', ExcludeOverlap, ...
         'stimIdx', 1:numel(Tall_IT), ...
@@ -247,7 +247,7 @@ fprintf(['Rendering IT post-affine attention movie | K=%d | threshold=%.6g | ' .
          'cMax=%s\n'], Kuse, thrUse, mat2str(cMaxUse));
 
 MOV = make_post_affine_attention_movie( ...
-    outMovie, ExampleStimulus, ALLCOORDS, RTAB384, OUT_postAffine, ...
+    outMovie, ExampleStimulus, ALLCOORDS, ALLTAB, OUT_postAffine, ...
     'K', Kuse, ...
     'siteWeightsByIndex', siteWeightsByIndex, ...
     'alphaFullAt', thrUse, ...

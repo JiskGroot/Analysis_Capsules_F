@@ -1,4 +1,4 @@
-﻿% Render a visually driven IT activity movie for the line-task stimulus set.
+% Render a visually driven IT activity movie for the line-task stimulus set.
 %
 % Uses the same projection and coloring path as the V1/V4 movie wrapper, but
 % localizes the response and normalization structs to IT rows and uses a
@@ -6,13 +6,14 @@
 
 Monkey = 2;              % 1 = Nilson, 2 = Figaro
 ExampleStimulus = 38;    % stimulus that defines the canonical projection frame for the movie
-MinObjectStim = 1;       % site must fall on target/distractor in at least this many stimuli
-RespThr = 0.7;           % quartet-responsiveness threshold in spontaneous-SD units
+SNRthr = 0.2;
+MinObjectStim = 0;       % site must fall on target/distractor in at least this many stimuli
+RespThr = 0;           % quartet-responsiveness threshold in spontaneous-SD units
 TopKQuartets = 5;        % responsiveness score uses mean abs(response) of the top-k quartets
-UseQuartetResponsive = true; % true: use quartet-responsive mask, false: use all object-assigned IT sites
+UseQuartetResponsive = false; % true: use quartet-responsive mask, false: use all object-assigned IT sites
 OnlyOnObjects = false;   % true: render only target/distractor points, false: include projected background RFs too
 MarkerSize = 5;          % scatter marker size in the movie frames
-ForceRender = false;     % if false, skip rendering when the output movie already exists
+ForceRender = true;     % if false, skip rendering when the output movie already exists
 
 cfg = config_figaro();
 
@@ -62,12 +63,12 @@ assert(exist(respMoviePath, 'file') == 2, ...
 Sgeo = load(tallPath);
 assert(isfield(Sgeo, 'Tall_IT') && isstruct(Sgeo.Tall_IT), ...
     '%s must contain struct Tall_IT.', tallFile);
-assert(isfield(Sgeo, 'ALLCOORDS') && isfield(Sgeo, 'RTAB384') && isfield(Sgeo, 'RFrange'), ...
-    '%s must contain Tall_IT, ALLCOORDS, RTAB384, and RFrange.', tallFile);
+assert(isfield(Sgeo, 'ALLCOORDS') && isfield(Sgeo, 'ALLTAB') && isfield(Sgeo, 'RFrange'), ...
+    '%s must contain Tall_IT, ALLCOORDS, ALLTAB, and RFrange.', tallFile);
 
 Tall_IT = Sgeo.Tall_IT;
 ALLCOORDS = Sgeo.ALLCOORDS;
-RTAB384 = Sgeo.RTAB384;
+ALLTAB = Sgeo.ALLTAB;
 RFrange = Sgeo.RFrange(:);
 
 nIT = numel(RFrange);
@@ -107,6 +108,9 @@ assert(size(R3.meanAct,1) == nIT, 'Localized IT response rows do not match Tall_
 assert(size(R3.meanAct,2) == nStim, 'Localized IT response stimuli do not match Tall_IT.');
 
 SNR = compute_snr_per_color_sites(R3, Tall_IT, siteRows, 'Verbose', false);
+SNRmat = [SNR.yellowEarly(siteRows), SNR.yellowLate(siteRows), ...
+          SNR.purpleEarly(siteRows), SNR.purpleLate(siteRows)];
+[bestSNR, ~] = max(SNRmat, [], 2, 'omitnan');
 muSpont = SNR.muSpont(siteRows);
 sdSpont = SNR.sdSpont(siteRows);
 
@@ -195,7 +199,7 @@ else
     siteIdx = find(hasObjectRF);
     selectionLabel = sprintf('all object-assigned (>= %d object stim)', MinObjectStim);
 end
-
+siteIdx = siteIdx(bestSNR(siteIdx) > SNRthr); % check SNR thr
 assert(~isempty(siteIdx), ...
     'No IT sites passed the requested selection (%s).', selectionLabel);
 
@@ -220,7 +224,7 @@ else
 end
 
 make_activity_movie_wrapper_safe(outFile, ...
-    Tall_IT, ALLCOORDS, RTAB384, ExampleStimulus, R_resp, SNR, ...
+    Tall_IT, ALLCOORDS, ALLTAB, ExampleStimulus, R_resp, SNR, ...
     'UseOnlyV1', false, ...
     'OnlyOnObjects', OnlyOnObjects, ...
     'SiteIdx', siteIdx, ...

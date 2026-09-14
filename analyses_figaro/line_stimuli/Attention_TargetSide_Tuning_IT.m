@@ -123,12 +123,11 @@ else
     Sgeo = load(tallPath);
     assert(isfield(Sgeo, 'Tall_IT') && isstruct(Sgeo.Tall_IT), ...
         '%s must contain struct Tall_IT.', tallFile);
-    assert(isfield(Sgeo, 'ALLCOORDS') && isfield(Sgeo, 'RTAB384') && isfield(Sgeo, 'RFrange'), ...
-        '%s must contain ALLCOORDS, RTAB384 and RFrange.', tallFile);
+    assert(isfield(Sgeo, 'ALLCOORDS') && isfield(Sgeo, 'RFrange'), ...
+        '%s must contain ALLCOORDS and RFrange.', tallFile);
 
     Tall_IT = Sgeo.Tall_IT;
     ALLCOORDS = Sgeo.ALLCOORDS;
-    RTAB384 = Sgeo.RTAB384;
     RFrange = Sgeo.RFrange(:);
     nIT = numel(RFrange);
     siteRows = (1:nIT).';
@@ -161,6 +160,18 @@ else
     assert(size(R3.meanAct,1) == nIT, 'Localized IT response rows do not match Tall_IT.');
     assert(size(R3.meanAct,2) == nStim, 'Localized IT response stimuli do not match Tall_IT.');
 
+    % ── IT SNR inclusion mask (colour-independent, top-10% quartets) ──────
+    maskFile = fullfile(cfg.matDir, sprintf('IT_SNR_mask_%s.mat', char(monkeySuffix)));
+    if exist(maskFile, 'file') == 2
+        Smask    = load(maskFile, 'keepSites');
+        keepMask = false(nIT, 1);
+        keepMask(Smask.keepSites) = true;
+        fprintf('IT SNR mask: %d / %d sites retained.\n', nnz(keepMask), nIT);
+    else
+        keepMask = true(nIT, 1);
+        warning('IT_SNR_mask:Missing', 'IT SNR mask not found — using all sites.');
+    end
+
     SNR = compute_snr_per_color_sites(R3, Tall_IT, siteRows, 'Verbose', false);
     muSpont = SNR.muSpont(siteRows);
     sdSpont = SNR.sdSpont(siteRows);
@@ -180,6 +191,7 @@ else
     tFit = tic;
 
     for iSite = 1:nIT
+        if ~keepMask(iSite), continue; end
         yEarly = deltaQuartetEarly(iSite, :).';
         yLate = deltaQuartetLate(iSite, :).';
         vEarly = varQuartetEarly(iSite, :).';
@@ -199,12 +211,24 @@ else
 end
 
 if (P.makeSummaryFigures || P.makeExampleFigures || P.makeAngleReferenceFigure) && ...
-        (~exist('ALLCOORDS', 'var') || ~exist('RTAB384', 'var'))
-    Sref = load(tallPath, 'ALLCOORDS', 'RTAB384');
-    assert(isfield(Sref, 'ALLCOORDS') && isfield(Sref, 'RTAB384'), ...
-        '%s must contain ALLCOORDS and RTAB384.', tallPath);
+        ~exist('ALLCOORDS', 'var')
+    Sref = load(tallPath, 'ALLCOORDS');
+    assert(isfield(Sref, 'ALLCOORDS'), '%s must contain ALLCOORDS.', tallPath);
     ALLCOORDS = Sref.ALLCOORDS;
-    RTAB384 = Sref.RTAB384;
+end
+if P.makeAngleReferenceFigure && ~exist('ALLTAB', 'var')
+    % Field name varies by monkey: ALLTAB (Figaro), RTAB384 or RANDTAB (Nilson)
+    Sref2 = load(tallPath);
+    if isfield(Sref2, 'ALLTAB')
+        ALLTAB = Sref2.ALLTAB;
+    elseif isfield(Sref2, 'RTAB384')
+        ALLTAB = Sref2.RTAB384;
+    elseif isfield(Sref2, 'RANDTAB')
+        ALLTAB = Sref2.RANDTAB;
+    else
+        error('PreferredAxis_LocationTest_IT:NoTabField', ...
+            '%s must contain ALLTAB, RTAB384, or RANDTAB for reference figure rendering.', tallPath);
+    end
 end
 
 veEarly = [FitEarly.r2TrainPct].';
@@ -252,7 +276,7 @@ if P.makeSummaryFigures
 end
 
 if P.makeAngleReferenceFigure
-    make_target_side_reference_figure(ALLCOORDS, RTAB384, QuartetTable, ...
+    make_target_side_reference_figure(ALLCOORDS, ALLTAB, QuartetTable, ...
         sprintf('IT target-side angle reference (%s)', char(monkeySuffix)));
 end
 
@@ -588,7 +612,7 @@ legend('Early','Late');
 grid on;
 end
 
-function make_target_side_reference_figure(ALLCOORDS, RTAB384, QuartetTable, figName)
+function make_target_side_reference_figure(ALLCOORDS, ALLTAB, QuartetTable, figName)
 dirTargets = [0 90 180 270];
 theta = double(QuartetTable.targetDirDeg(:));
 stimRef = double(QuartetTable.stimRef(:));
@@ -610,7 +634,7 @@ end
 
 for i = 1:4
     if useTiled, ax = nexttile(tl); else, ax = subplot(1,4,i); end
-    img = render_stim_from_ALLCOORDS(ALLCOORDS, RTAB384, dirStim(i));
+    img = render_stim_from_ALLCOORDS(ALLCOORDS, ALLTAB, dirStim(i));
     imshow(img, 'Parent', ax, 'InitialMagnification', 'fit');
     axis(ax, 'image');
     title(ax, sprintf('%d = %s\nstim %d (%.1f°)', dirTargets(i), dir_label(dirTargets(i)), dirStim(i), dirTheta(i)), ...

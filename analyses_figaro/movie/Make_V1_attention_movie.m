@@ -1,7 +1,7 @@
 % Render a V1 attention-effect movie for the line-task stimulus set.
 %
 % Mirrors Make_V4_attention_movie.m for V1 channels (1:512).
-% Unlike V4/IT, Tall_V1_lines_F.mat does not embed ALLCOORDS or RTAB384,
+% Unlike V4/IT, Tall_V1_lines_F.mat does not embed ALLCOORDS or ALLTAB,
 % so those are loaded from the log directory directly.
 
 Monkey = 2;              % 1 = Nilson, 2 = Figaro
@@ -110,14 +110,14 @@ assert(isfield(Stall, 'Tall_V1') && isstruct(Stall.Tall_V1), ...
     '%s must contain struct Tall_V1.', tallFile);
 Tall_V1 = Stall.Tall_V1;
 
-% Tall_V1_lines_F.mat does not embed ALLCOORDS / RTAB384 (unlike V4/IT files),
+% Tall_V1_lines_F.mat does not embed ALLCOORDS / ALLTAB (unlike V4/IT files),
 % so load them from the log directory as Analyse_Line_Stimuli.m does.
 Sgeo = load(fullfile(cfg.logsDir, char(tabFile)));
 assert(isfield(Sgeo, 'ALLCOORDS'), 'Tab file %s must contain ALLCOORDS.', char(tabFile));
 ALLCOORDS = Sgeo.ALLCOORDS;
-Srtab = load(fullfile(cfg.logsDir, 'RTAB216.mat'));
-assert(isfield(Srtab, 'RTAB384'), 'RTAB216.mat must contain RTAB384.');
-RTAB384 = Srtab.RTAB384;
+Srtab = load(fullfile(cfg.logsDir, 'RANDTAB_lines_monkeyF_BMP.mat'));
+assert(isfield(Srtab, 'ALLTAB'), 'RANDTAB_lines_monkeyF_BMP.mat must contain ALLTAB.');
+ALLTAB = Srtab.ALLTAB;
 
 RFrange = (1:512).';
 nV1 = numel(RFrange);
@@ -248,7 +248,7 @@ end
 
 if isempty(OUT_postAffine)
     OUT_postAffine = compute_projected_delta_points_allbins( ...
-        ExampleStimulus, Tall_V1, ALLCOORDS, RTAB384, Rmovie, SNRnorm, ...
+        ExampleStimulus, Tall_V1, ALLCOORDS, ALLTAB, Rmovie, SNRnorm, ...
         'siteRange', siteRows, ...
         'excludeOverlap', ExcludeOverlap, ...
         'stimIdx', 1:numel(Tall_V1), ...
@@ -293,7 +293,7 @@ fprintf(['Rendering V1 post-affine attention movie | K=%d | threshold=%.6g | ' .
          'cMax=%s\n'], Kuse, thrUse, mat2str(cMaxUse));
 
 MOV = make_post_affine_attention_movie( ...
-    outMovie, ExampleStimulus, ALLCOORDS, RTAB384, OUT_postAffine, ...
+    outMovie, ExampleStimulus, ALLCOORDS, ALLTAB, OUT_postAffine, ...
     'K', Kuse, ...
     'siteWeightsByIndex', siteWeightsByIndex, ...
     'alphaFullAt', thrUse, ...

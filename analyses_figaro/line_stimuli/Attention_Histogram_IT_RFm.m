@@ -58,6 +58,18 @@ R3 = localize_response_rows_local(R3_full, RFrange);
 assert(size(R3.meanAct,1) == nIT, 'Localized IT response rows do not match Tall_IT.');
 assert(size(R3.meanAct,2) == nStim, 'Localized IT response stimuli do not match Tall_IT.');
 
+% ── IT SNR inclusion mask (colour-independent, top-10% quartets) ──────────
+maskFile = fullfile(cfg.matDir, sprintf('IT_SNR_mask_%s.mat', char(monkeySuffix)));
+if exist(maskFile, 'file') == 2
+    Smask    = load(maskFile, 'keepSites');
+    keepMask = false(nIT, 1);
+    keepMask(Smask.keepSites) = true;
+    fprintf('IT SNR mask: %d / %d sites retained.\n', nnz(keepMask), nIT);
+else
+    keepMask = true(nIT, 1);
+    warning('IT_SNR_mask:Missing', 'IT SNR mask not found — using all sites.');
+end
+
 SNRnorm = compute_snr_per_color_sites(R3, Tall_IT, siteRows, 'Verbose', false);
 optsTD = struct('v1Sites', siteRows, 'timeIdx', Opts.timeIdx3, ...
     'excludeOverlap', Opts.excludeOverlap, 'verbose', false, 'epsDen', Opts.epsDen);
@@ -79,7 +91,7 @@ end
 keepValid = ATT.validSite(:);
 keepObject = hasObjectRF(:);
 keepResponsive = isfinite(topKAbsQuartetEarly) & (topKAbsQuartetEarly > Opts.RespThr);
-keep = keepValid & keepObject & keepResponsive;
+keep = keepValid & keepObject & keepResponsive & keepMask;
 
 isSig = keep & isfinite(ATT.pValueTD(:)) & (ATT.pValueTD(:) < Opts.pThresh);
 Nmatch = ATT.wY(:) + ATT.wP(:);

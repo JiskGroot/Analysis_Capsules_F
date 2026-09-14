@@ -1,4 +1,4 @@
-function h = plot_projected_RFs_on_example_stim(Tall, ALLCOORDS, RTAB384, exampleStimNum, varargin)
+function h = plot_projected_RFs_on_example_stim(Tall, ALLCOORDS, ALLTAB, exampleStimNum, varargin)
 % PLOT_PROJECTED_RFS_ON_EXAMPLE_STIM
 %
 % Projects RFs from all stimuli into the coordinate frame of one example stimulus.
@@ -40,7 +40,7 @@ uD = (tD - s_px) / norm(tD - s_px);
 nT = perpTowardOther(s_px, tT, tD);
 nD = perpTowardOther(s_px, tD, tT);
 
-widthEx = double(RTAB384(exampleStimNum,7));
+widthEx = double(ALLTAB(exampleStimNum,7));
 radEx   = widthEx/2;
 
 alphaEx = signedAngle(uD, uT);
@@ -113,7 +113,7 @@ ax = axes('Position',[0 0 1 1]);
 hold on
 
 % Show stimulus image
-img = render_stim_from_ALLCOORDS(ALLCOORDS, RTAB384, exampleStimNum);
+img = render_stim_from_ALLCOORDS(ALLCOORDS, ALLTAB, exampleStimNum);
 imshow(img,'Parent',ax,'InitialMagnification','fit');
 
 % Force axes to fill figure AFTER imshow (important!)

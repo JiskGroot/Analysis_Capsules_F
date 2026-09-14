@@ -1,11 +1,11 @@
-function h = plot_stim_with_RFs(ALLCOORDS, RTAB384, stimNum, x_rf, y_rf)
+function h = plot_stim_with_RFs(ALLCOORDS, ALLTAB, stimNum, x_rf, y_rf)
 % plot_stim_with_RFs
 %
 % Renders a stimulus using render_stim_from_ALLCOORDS and overlays RF centers.
 %
 % INPUTS
 %   ALLCOORDS : struct with stimulus coordinates
-%   RTAB384   : stimulus table
+%   ALLTAB   : stimulus table
 %   stimNum   : stimulus index (1..384)
 %   x_rf      : vector of RF x-coordinates (centered, +right)
 %   y_rf      : vector of RF y-coordinates (centered, +up)
@@ -20,7 +20,7 @@ function h = plot_stim_with_RFs(ALLCOORDS, RTAB384, stimNum, x_rf, y_rf)
 % ------------------------------------------------------------
 % Render stimulus (your existing routine)
 % ------------------------------------------------------------
-img = render_stim_from_ALLCOORDS(ALLCOORDS, RTAB384, stimNum);
+img = render_stim_from_ALLCOORDS(ALLCOORDS, ALLTAB, stimNum);
 
 [H, W, ~] = size(img);   % should be 768 x 1024
 

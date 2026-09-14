@@ -118,16 +118,16 @@ nIT = numel(RFrange);
 nQuartets = height(QuartetTable);
 
 %% Load geometry
-Stall = load(tallPath, 'Tall_IT', 'ALLCOORDS', 'RTAB384');
+Stall = load(tallPath, 'Tall_IT', 'ALLCOORDS', 'ALLTAB');
 assert(isfield(Stall, 'Tall_IT') && isstruct(Stall.Tall_IT), '%s must contain Tall_IT.', tallPath);
-assert(isfield(Stall, 'ALLCOORDS') && isfield(Stall, 'RTAB384'), ...
-    '%s must contain ALLCOORDS and RTAB384.', tallPath);
+assert(isfield(Stall, 'ALLCOORDS') && isfield(Stall, 'ALLTAB'), ...
+    '%s must contain ALLCOORDS and ALLTAB.', tallPath);
 Tall_IT = Stall.Tall_IT;
 ALLCOORDS = Stall.ALLCOORDS;
-RTAB384 = Stall.RTAB384;
+ALLTAB = Stall.ALLTAB;
 
 %% Distances from RF to target and distractor arms for every stimulus
-[distTargetPx, distDistractorPx] = compute_arm_distances_all_stim(ALLCOORDS, RTAB384, Tall_IT, nIT);
+[distTargetPx, distDistractorPx] = compute_arm_distances_all_stim(ALLCOORDS, ALLTAB, Tall_IT, nIT);
 
 %% Quartet-wise distance predictors aligned to DirA versus DirB
 targetAdvPx = nan(nIT, nQuartets);
@@ -252,14 +252,14 @@ if P.makeSummaryFigure
 end
 end
 
-function [distTargetPx, distDistractorPx] = compute_arm_distances_all_stim(ALLCOORDS, RTAB384, Tall_IT, nIT)
+function [distTargetPx, distDistractorPx] = compute_arm_distances_all_stim(ALLCOORDS, ALLTAB, Tall_IT, nIT)
 nStim = numel(Tall_IT);
 distTargetPx = nan(nIT, nStim);
 distDistractorPx = nan(nIT, nStim);
 
 fprintf('Computing RF-to-arm distances for %d IT sites across %d stimuli...\n', nIT, nStim);
 for stimNum = 1:nStim
-    [~, masks] = render_stim_with_masks2(ALLCOORDS, RTAB384, stimNum, 'DrawDots', false);
+    [~, masks] = render_stim_with_masks2(ALLCOORDS, ALLTAB, stimNum, 'DrawDots', false);
     dTargetMap = bwdist(masks.figArm);
     dDistrMap = bwdist(masks.backArm);
 

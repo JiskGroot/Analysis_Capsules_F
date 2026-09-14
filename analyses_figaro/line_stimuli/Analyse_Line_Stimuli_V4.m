@@ -44,14 +44,14 @@ assert(exist(resp3binPath, 'file') == 2, ...
 Sgeo = load(tallPath);
 assert(isfield(Sgeo, 'Tall_V4') && isstruct(Sgeo.Tall_V4), ...
     '%s must contain struct Tall_V4.', tallFile);
-assert(isfield(Sgeo, 'ALLCOORDS') && isfield(Sgeo, 'RTAB384'), ...
-    '%s must contain ALLCOORDS and RTAB384.', tallFile);
+assert(isfield(Sgeo, 'ALLCOORDS') && isfield(Sgeo, 'ALLTAB'), ...
+    '%s must contain ALLCOORDS and ALLTAB.', tallFile);
 assert(isfield(Sgeo, 'RFrange') && ~isempty(Sgeo.RFrange), ...
     '%s must contain non-empty RFrange.', tallFile);
 
 Tall_V4 = Sgeo.Tall_V4;
 ALLCOORDS = Sgeo.ALLCOORDS;
-RTAB384 = Sgeo.RTAB384;
+ALLTAB = Sgeo.ALLTAB;
 RFrange = Sgeo.RFrange(:);
 
 nV4 = numel(RFrange);
@@ -132,12 +132,12 @@ ylabel('N sites');
 title(sprintf('V4 max SNR per site (%s, N=%d)', char(monkeySuffix), sum(isfinite(bestSNR))));
 grid on;
 
-h = plot_projected_RFs_on_example_stim(Tall_V4, ALLCOORDS, RTAB384, ExampleStimulus, ...
+h = plot_projected_RFs_on_example_stim(Tall_V4, ALLCOORDS, ALLTAB, ExampleStimulus, ...
     'MarkerSize', 4, 'Alpha', 0.15); %#ok<NASGU>
 title(sprintf('All projected V4 RFs on stim %d', ExampleStimulus));
 
 if ~isempty(keepSitesExpanded)
-    h = plot_projected_RFs_on_example_stim(Tall_V4, ALLCOORDS, RTAB384, ExampleStimulus, ...
+    h = plot_projected_RFs_on_example_stim(Tall_V4, ALLCOORDS, ALLTAB, ExampleStimulus, ...
         'MarkerSize', 5, 'Alpha', 0.25, 'SiteIdx', keepSitesExpanded); %#ok<NASGU>
     title(sprintf('Selected V4 RFs on stim %d (onset OR attention)', ExampleStimulus));
 end

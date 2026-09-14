@@ -1,4 +1,4 @@
-function T = add_arc_about_s_edges(T, ALLCOORDS, RTAB384, stimNum, varargin)
+function T = add_arc_about_s_edges(T, ALLCOORDS, ALLTAB, stimNum, varargin)
 % ADD_ARC_ABOUT_S_EDGES
 % Edge-based angular normalization for background space around s.
 % Normalizes along the circle BETWEEN OBJECT EDGES (not centerlines).
@@ -15,7 +15,7 @@ W = p.Results.ImageSize(1);
 H = p.Results.ImageSize(2);
 
 % width in px (GC)
-w = double(RTAB384(stimNum, 7));
+w = double(ALLTAB(stimNum, 7));
 if ~(isfinite(w) && w > 0)
     error('Invalid widthPx for stim %d', stimNum);
 end

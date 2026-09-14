@@ -31,16 +31,16 @@ R3_full = load_capsules_struct_exclusion_aware(resp3binPath, "N", 'cfg', cfg);
 assert(isfield(Sgeo, 'Tall_V1') && isstruct(Sgeo.Tall_V1), ...
     '%s must contain Tall_V1.', tallPath);
 Tall_V1 = Sgeo.Tall_V1;
-if isfield(Sgeo, 'RTAB384')
-    RTAB384 = Sgeo.RTAB384;
+if isfield(Sgeo, 'ALLTAB')
+    ALLTAB = Sgeo.ALLTAB;
 else
-    rtabPath = fullfile(cfg.logsDir, 'RTAB216.mat');
+    rtabPath = fullfile(cfg.logsDir, 'RANDTAB_lines_monkeyF_BMP.mat');
     assert(exist(rtabPath, 'file') == 2, ...
-        'Missing %s. Need RTAB384 to label target color.', rtabPath);
+        'Missing %s. Need ALLTAB to label target color.', rtabPath);
     Srtab = load(rtabPath);
-    assert(isfield(Srtab, 'RTAB384'), ...
-        '%s must contain RTAB384.', rtabPath);
-    RTAB384 = Srtab.RTAB384;
+    assert(isfield(Srtab, 'ALLTAB'), ...
+        '%s must contain ALLTAB.', rtabPath);
+    ALLTAB = Srtab.ALLTAB;
 end
 v1Sites = (1:512).';
 nV1 = numel(v1Sites);
@@ -55,7 +55,7 @@ assert(size(R_resp.timeWindows, 1) == nBins, ...
     'R_resp.timeWindows rows must equal the number of bins.');
 tCenters = mean(double(R_resp.timeWindows), 2);
 
-[TallSorted, targetColorByStim] = build_target_color_labels_local(Tall_V1, RTAB384, nStim);
+[TallSorted, targetColorByStim] = build_target_color_labels_local(Tall_V1, ALLTAB, nStim);
 [pairsA, pairsB] = build_complementary_pairs_local(nStim);
 assert(all(targetColorByStim(pairsA) ~= targetColorByStim(pairsB)), ...
     'Complementary pair target colors must swap in every pair.');
@@ -213,7 +213,7 @@ end
 Opts.Window = char(string(Opts.Window));
 end
 
-function [TallSorted, targetColorByStim] = build_target_color_labels_local(Tall, RTAB384, nStim)
+function [TallSorted, targetColorByStim] = build_target_color_labels_local(Tall, ALLTAB, nStim)
 stimNums = arrayfun(@(x) x.stimNum, Tall(:));
 [stimNumsSorted, ord] = sort(stimNums(:));
 assert(numel(stimNumsSorted) == nStim && all(stimNumsSorted(:).' == 1:nStim), ...
@@ -222,7 +222,7 @@ TallSorted = Tall(ord);
 
 targetColorByStim = strings(nStim, 1);
 for stim = 1:nStim
-    colIdx = double(RTAB384(stim, 8));
+    colIdx = double(ALLTAB(stim, 8));
     if colIdx == 1
         targetColorByStim(stim) = "purple";
     elseif colIdx == 2

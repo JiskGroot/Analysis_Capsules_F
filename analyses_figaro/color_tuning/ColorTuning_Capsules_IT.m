@@ -54,15 +54,17 @@ else
     R3.nTrials = R3_full.nTrials;
 end
 
-SNR = compute_snr_per_color_sites(R3, Tall_IT, siteRows, 'Verbose', true);
-SNRmat = [SNR.yellowEarly(siteRows), SNR.yellowLate(siteRows), ...
-          SNR.purpleEarly(siteRows), SNR.purpleLate(siteRows)];
-[bestSNR, ~] = max(SNRmat, [], 2, 'omitnan');
-
-keepSiteIdx = find(isfinite(bestSNR) & (bestSNR > SNRthr));
-fprintf('Keeping %d / %d IT sites (bestSNR > %.2f)\n', numel(keepSiteIdx), nIT, SNRthr);
+% ── IT SNR inclusion mask (colour-independent, top-10% quartets) ──────────
+maskFile = fullfile(cfg.matDir, sprintf('IT_SNR_mask_%s.mat', char(monkeySuffix)));
+assert(exist(maskFile, 'file') == 2, ...
+    'Missing IT SNR mask: %s — run SNR_histogram_IT.m with SaveMask=true first.', maskFile);
+Smask       = load(maskFile, 'keepSites', 'bestSNR');
+keepSiteIdx = Smask.keepSites(:);
+bestSNR     = Smask.bestSNR;
+fprintf('IT SNR mask loaded: %d / %d sites retained (colour-indep top-10%% quartets, SNR > %.2f)\n', ...
+    numel(keepSiteIdx), nIT, SNRthr);
 assert(~isempty(keepSiteIdx), ...
-    'No IT sites passed the SNR threshold %.2f.', SNRthr);
+    'No IT sites in the SNR mask. Regenerate IT_SNR_mask_%s.mat with a lower SNRthr.', char(monkeySuffix));
 
 ColorTune = compute_color_tuning_balanced_sites(R3, Tall_IT, siteRows, keepSiteIdx, 'Verbose', true);
 ColorTune.thr = SNRthr;

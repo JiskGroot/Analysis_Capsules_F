@@ -8,7 +8,7 @@ clc;
 
 cfg = config_figaro();
 
-load(fullfile(cfg.matDir, 'Tall_V1_lines_F.mat'));   % Tall_V1, ALLCOORDS, RTAB384
+load(fullfile(cfg.matDir, 'Tall_V1_lines_F.mat'));   % Tall_V1, ALLCOORDS, ALLTAB
 R_resp = load_capsules_struct_exclusion_aware(fullfile(cfg.resultsDir, 'Resp_capsules_F_d12.mat'), 'F');
 load(fullfile(cfg.matDir, 'SNR_V1_byColor_byWindow_F.mat')); % SNR
 

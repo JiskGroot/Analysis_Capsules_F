@@ -113,12 +113,12 @@ else
     Sgeo = load(tallPath);
     assert(isfield(Sgeo, 'Tall_V4') && isstruct(Sgeo.Tall_V4), ...
         '%s must contain struct Tall_V4.', tallFile);
-    assert(isfield(Sgeo, 'ALLCOORDS') && isfield(Sgeo, 'RTAB384') && isfield(Sgeo, 'RFrange'), ...
-        '%s must contain ALLCOORDS, RTAB384 and RFrange.', tallFile);
+    assert(isfield(Sgeo, 'ALLCOORDS') && isfield(Sgeo, 'ALLTAB') && isfield(Sgeo, 'RFrange'), ...
+        '%s must contain ALLCOORDS, ALLTAB and RFrange.', tallFile);
 
     Tall_V4 = Sgeo.Tall_V4;
     ALLCOORDS = Sgeo.ALLCOORDS;
-    RTAB384 = Sgeo.RTAB384;
+    ALLTAB = Sgeo.ALLTAB;
     RFrange = Sgeo.RFrange(:);
     nV4 = numel(RFrange);
     siteRows = (1:nV4).';
@@ -201,12 +201,12 @@ else
 end
 
 if (P.makeSummaryFigures || P.makeExampleFigures || P.makeAngleReferenceFigure) && ...
-        (~exist('ALLCOORDS', 'var') || ~exist('RTAB384', 'var'))
-    Sref = load(tallPath, 'ALLCOORDS', 'RTAB384');
-    assert(isfield(Sref, 'ALLCOORDS') && isfield(Sref, 'RTAB384'), ...
-        '%s must contain ALLCOORDS and RTAB384.', tallPath);
+        (~exist('ALLCOORDS', 'var') || ~exist('ALLTAB', 'var'))
+    Sref = load(tallPath, 'ALLCOORDS', 'ALLTAB');
+    assert(isfield(Sref, 'ALLCOORDS') && isfield(Sref, 'ALLTAB'), ...
+        '%s must contain ALLCOORDS and ALLTAB.', tallPath);
     ALLCOORDS = Sref.ALLCOORDS;
-    RTAB384 = Sref.RTAB384;
+    ALLTAB = Sref.ALLTAB;
 end
 
 veEarly = [FitEarly.r2TrainPct].';
@@ -254,7 +254,7 @@ if P.makeSummaryFigures
 end
 
 if P.makeAngleReferenceFigure
-    make_target_side_reference_figure(ALLCOORDS, RTAB384, QuartetTable, ...
+    make_target_side_reference_figure(ALLCOORDS, ALLTAB, QuartetTable, ...
         sprintf('V4 target-side angle reference (%s)', char(monkeySuffix)));
 end
 
@@ -591,7 +591,7 @@ legend('Early','Late');
 grid on;
 end
 
-function make_target_side_reference_figure(ALLCOORDS, RTAB384, QuartetTable, figName)
+function make_target_side_reference_figure(ALLCOORDS, ALLTAB, QuartetTable, figName)
 dirTargets = [0 90 180 270];
 theta = double(QuartetTable.targetDirDeg(:));
 stimRef = double(QuartetTable.stimRef(:));
@@ -613,7 +613,7 @@ end
 
 for i = 1:4
     if useTiled, ax = nexttile(tl); else, ax = subplot(1,4,i); end
-    img = render_stim_from_ALLCOORDS(ALLCOORDS, RTAB384, dirStim(i));
+    img = render_stim_from_ALLCOORDS(ALLCOORDS, ALLTAB, dirStim(i));
     imshow(img, 'Parent', ax, 'InitialMagnification', 'fit');
     axis(ax, 'image');
     title(ax, sprintf('%d = %s\nstim %d (%.1f°)', dirTargets(i), dir_label(dirTargets(i)), dirStim(i), dirTheta(i)), ...

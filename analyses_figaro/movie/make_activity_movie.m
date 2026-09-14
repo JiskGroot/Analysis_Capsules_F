@@ -1,4 +1,4 @@
-function make_activity_movie(Tall, ALLCOORDS, RTAB384, exampleStimNum, R, SNR, outFile)
+function make_activity_movie(Tall, ALLCOORDS, ALLTAB, exampleStimNum, R, SNR, outFile)
 
 % ---- Settings ----
 useOnlyV1 = true;
@@ -31,7 +31,7 @@ uD = (tD - s_px) / norm(tD - s_px);
 nT = perpTowardOther(s_px, tT, tD);
 nD = perpTowardOther(s_px, tD, tT);
 
-widthEx = double(RTAB384(exampleStimNum,7));
+widthEx = double(ALLTAB(exampleStimNum,7));
 
 if useOnlyV1
     sites = 1:512;
@@ -88,7 +88,7 @@ fprintf('Geometry done: %d plotted RF points\n', numel(X));
 figure('Color',[0.4 0.4 0.4]);
 ax = axes('Position',[0 0 1 1]); hold(ax,'on');
 
-img = render_stim_from_ALLCOORDS(ALLCOORDS, RTAB384, exampleStimNum);
+img = render_stim_from_ALLCOORDS(ALLCOORDS, ALLTAB, exampleStimNum);
 imshow(img,'Parent',ax,'InitialMagnification','fit');
 set(ax,'YDir','reverse');
 axis(ax,'equal');

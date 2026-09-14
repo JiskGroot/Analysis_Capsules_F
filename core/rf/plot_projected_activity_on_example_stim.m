@@ -1,4 +1,4 @@
-function h = plot_projected_activity_on_example_stim(Tall, ALLCOORDS, RTAB384, exampleStimNum, R, SNR, varargin)
+function h = plot_projected_activity_on_example_stim(Tall, ALLCOORDS, ALLTAB, exampleStimNum, R, SNR, varargin)
 % PLOT_PROJECTED_ACTIVITY_ON_EXAMPLE_STIM
 %
 % Plots normalized V1 activity (false color) at RF locations projected into the
@@ -11,7 +11,7 @@ function h = plot_projected_activity_on_example_stim(Tall, ALLCOORDS, RTAB384, e
 % Inputs:
 %   Tall: struct array where Tall(stimNum).T is a table with RF location fields:
 %         assignment, along_GC, perp_signed_GC, r_s_GC, arc_frac_edge, arc_isInner_edge
-%   ALLCOORDS, RTAB384: stimulus geometry tables/structs used for rendering
+%   ALLCOORDS, ALLTAB: stimulus geometry tables/structs used for rendering
 %   exampleStimNum: stimulus number that defines canonical frame
 %   R.meanAct: [1024 x 384 x 70] double
 %   R.timeWindows: [70 x 2] (ms)
@@ -35,8 +35,8 @@ p.addParameter('SiteIdx', [], @(x) isempty(x) || (isnumeric(x) && isvector(x)));
 p.addParameter('StimIdx', [], @(x) isempty(x) || (isnumeric(x) && isvector(x)));
 p.addParameter('OnlyOnObjects', true, @(x) islogical(x) && isscalar(x));
 p.addParameter('MarkerSize', 12, @(x) isnumeric(x) && isscalar(x));
-p.addParameter('AlphaMax', 0.95, @(x) isnumeric(x) && isscalar(x));
-p.addParameter('AlphaThresh', 0.05, @(x) isnumeric(x) && isscalar(x));
+p.addParameter('AlphaMax', .85, @(x) isnumeric(x) && isscalar(x));
+p.addParameter('AlphaThresh', 0.1, @(x) isnumeric(x) && isscalar(x));
 p.addParameter('ClipRange', [-1.0 2.0], @(x) isnumeric(x) && numel(x)==2);
 p.parse(varargin{:});
 opt = p.Results;
@@ -60,7 +60,7 @@ uD = (tD - s_px) / norm(tD - s_px);
 nT = perpTowardOther(s_px, tT, tD);
 nD = perpTowardOther(s_px, tD, tT);
 
-widthEx = double(RTAB384(exampleStimNum,7));
+widthEx = double(ALLTAB(exampleStimNum,7));
 radEx   = widthEx/2;
 
 alphaEx = signedAngle(uD, uT);
@@ -202,7 +202,7 @@ end
 figure('Color',[0.5 0.5 0.5]);
 ax = axes('Position',[0 0 1 1]); hold(ax,'on');
 
-img = render_stim_from_ALLCOORDS(ALLCOORDS, RTAB384, exampleStimNum);
+img = render_stim_from_ALLCOORDS(ALLCOORDS, ALLTAB, exampleStimNum);
 imshow(img,'Parent',ax,'InitialMagnification','fit');
 set(ax,'Position',[0 0 1 1]);
 set(ax,'Color',[0.5 0.5 0.5]);
@@ -360,3 +360,5 @@ end
 function ang = signedAngle(a,b)
 ang = atan2(a(1)*b(2)-a(2)*b(1), dot(a,b));
 end
+
+

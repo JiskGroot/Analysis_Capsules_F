@@ -119,12 +119,12 @@ if useCachedOut
 else
 %% Load geometry and responses
 Sgeo = load(tallPath);
-assert(isfield(Sgeo, 'Tall_IT') && isfield(Sgeo, 'ALLCOORDS') && isfield(Sgeo, 'RTAB384') && ...
-    isfield(Sgeo, 'RFrange'), '%s must contain Tall_IT, ALLCOORDS, RTAB384, and RFrange.', tallFile);
+assert(isfield(Sgeo, 'Tall_IT') && isfield(Sgeo, 'ALLCOORDS') && isfield(Sgeo, 'ALLTAB') && ...
+    isfield(Sgeo, 'RFrange'), '%s must contain Tall_IT, ALLCOORDS, ALLTAB, and RFrange.', tallFile);
 
 Tall_IT = Sgeo.Tall_IT;
 ALLCOORDS = Sgeo.ALLCOORDS;
-RTAB384 = Sgeo.RTAB384;
+ALLTAB = Sgeo.ALLTAB;
 RFrange = Sgeo.RFrange(:);
 nIT = numel(RFrange);
 siteRows = (1:nIT).';
@@ -160,7 +160,7 @@ sdSpont = SNR.sdSpont(siteRows);
 
 %% Build or load overlap cache
 [Library, overlapYellow, overlapPurple] = load_or_build_library_cache( ...
-    cachePath, ALLCOORDS, RTAB384, nStim, P);
+    cachePath, ALLCOORDS, ALLTAB, nStim, P);
 
 fprintf('Gaussian library size: %d templates\n', numel(Library.sigmaPx));
 
@@ -220,15 +220,15 @@ nStim = size(signedStimEarly, 2);
 
 if pairParamsChanged || ~exist('PairColorEarly', 'var') || ~exist('PairColorLate', 'var')
     if ~exist('Xyellow', 'var') || ~exist('Xpurple', 'var')
-        if ~exist('ALLCOORDS', 'var') || ~exist('RTAB384', 'var')
-            SgeoPair = load(tallPath, 'ALLCOORDS', 'RTAB384');
-            assert(isfield(SgeoPair, 'ALLCOORDS') && isfield(SgeoPair, 'RTAB384'), ...
-                '%s must contain ALLCOORDS and RTAB384.', tallPath);
+        if ~exist('ALLCOORDS', 'var') || ~exist('ALLTAB', 'var')
+            SgeoPair = load(tallPath, 'ALLCOORDS', 'ALLTAB');
+            assert(isfield(SgeoPair, 'ALLCOORDS') && isfield(SgeoPair, 'ALLTAB'), ...
+                '%s must contain ALLCOORDS and ALLTAB.', tallPath);
             ALLCOORDS = SgeoPair.ALLCOORDS;
-            RTAB384 = SgeoPair.RTAB384;
+            ALLTAB = SgeoPair.ALLTAB;
         end
         [LibraryPair, overlapYellow, overlapPurple] = load_or_build_library_cache( ...
-            cachePath, ALLCOORDS, RTAB384, nStim, P);
+            cachePath, ALLCOORDS, ALLTAB, nStim, P);
         Xyellow = double(overlapYellow);
         Xpurple = double(overlapPurple);
         if ~exist('Library', 'var') || isempty(Library)
@@ -330,17 +330,17 @@ fprintf('Finite RF color index with nonzero denominator | early=%d late=%d\n', .
 
 %% Figures
 if P.makeLibraryConceptFigure || P.makeExampleFigures
-    if ~exist('ALLCOORDS', 'var') || ~exist('RTAB384', 'var')
-        Sref = load(tallPath, 'ALLCOORDS', 'RTAB384');
-        assert(isfield(Sref, 'ALLCOORDS') && isfield(Sref, 'RTAB384'), ...
-            '%s must contain ALLCOORDS and RTAB384.', tallPath);
+    if ~exist('ALLCOORDS', 'var') || ~exist('ALLTAB', 'var')
+        Sref = load(tallPath, 'ALLCOORDS', 'ALLTAB');
+        assert(isfield(Sref, 'ALLCOORDS') && isfield(Sref, 'ALLTAB'), ...
+            '%s must contain ALLCOORDS and ALLTAB.', tallPath);
         ALLCOORDS = Sref.ALLCOORDS;
-        RTAB384 = Sref.RTAB384;
+        ALLTAB = Sref.ALLTAB;
     end
     if ~exist('nStim', 'var')
         nStim = size(signedStimEarly, 2);
     end
-    unionMask = build_union_occupancy_mask(ALLCOORDS, RTAB384, nStim, Library.imageSize(1), Library.imageSize(2));
+    unionMask = build_union_occupancy_mask(ALLCOORDS, ALLTAB, nStim, Library.imageSize(1), Library.imageSize(2));
 end
 
 if P.makeSummaryFigures
@@ -363,6 +363,12 @@ if P.makeSummaryFigures
         P.colorDominanceRatio, sprintf('IT precision-weighted paired complementary-color effect (%s)', char(monkeySuffix)));
     plot_rf_color_index_histogram(pairColorIdxEarly, isRFColorEarly, pairColorIdxLate, isRFColorLate, ...
         P.colorIndexPlotRange, P.colorIndexPlotNBins, sprintf('IT RF color index (%s)', char(monkeySuffix)));
+    meanCI = (pairColorIdxEarly + pairColorIdxLate) / 2;
+    ciFilter = isfinite(meanCI) & (abs(meanCI) >= 0.25);
+    plot_rf_color_index_histogram(pairColorIdxEarly(ciFilter), isRFColorEarly(ciFilter), ...
+        pairColorIdxLate(ciFilter), isRFColorLate(ciFilter), ...
+        P.colorIndexPlotRange, P.colorIndexPlotNBins, ...
+        sprintf('IT RF color index (%s) | |mean| >= 0.25', char(monkeySuffix)));
 end
 
 if P.makeExampleFigures
@@ -425,7 +431,7 @@ if needsSave && P.saveResult
 end
 end
 
-function [Library, overlapYellow, overlapPurple] = load_or_build_library_cache(cachePath, ALLCOORDS, RTAB384, nStim, P)
+function [Library, overlapYellow, overlapPurple] = load_or_build_library_cache(cachePath, ALLCOORDS, ALLTAB, nStim, P)
 needBuild = P.forceRebuildLibrary || exist(cachePath, 'file') ~= 2;
 if ~needBuild
     S = load(cachePath);
@@ -440,9 +446,9 @@ if ~needBuild
     needBuild = true;
 end
 
-[bbox, W, H] = compute_non_grey_bbox(ALLCOORDS, RTAB384, nStim, P);
+[bbox, W, H] = compute_non_grey_bbox(ALLCOORDS, ALLTAB, nStim, P);
 Library = build_gaussian_library(bbox, W, H, P);
-[overlapYellow, overlapPurple] = build_overlap_matrices(ALLCOORDS, RTAB384, nStim, Library, W, H, P);
+[overlapYellow, overlapPurple] = build_overlap_matrices(ALLCOORDS, ALLTAB, nStim, Library, W, H, P);
 
 CacheParams = struct();
 CacheParams.imageSize = P.imageSize;
@@ -465,7 +471,7 @@ tf = isequal(CacheParams.imageSize, P.imageSize) && ...
     isequal(CacheParams.nStim, nStim);
 end
 
-function [bbox, W, H] = compute_non_grey_bbox(ALLCOORDS, RTAB384, nStim, P)
+function [bbox, W, H] = compute_non_grey_bbox(ALLCOORDS, ALLTAB, nStim, P)
 W = P.imageSize(1);
 H = P.imageSize(2);
 colMin = W;
@@ -477,7 +483,7 @@ fprintf('Scanning stimulus masks for occupied bbox (%d stimuli)\n', nStim);
 tScan = tic;
 
 for stimNum = 1:nStim
-    [~, masks] = render_stim_with_masks2(ALLCOORDS, RTAB384, stimNum, ...
+    [~, masks] = render_stim_with_masks2(ALLCOORDS, ALLTAB, stimNum, ...
         'ImageSize', [W H], 'DrawDots', false);
     maskAll = masks.yellowArm | masks.purple;
     cols = find(any(maskAll, 1));
@@ -561,7 +567,7 @@ Library.imageSize = [W H];
 Library.sigmaListPx = P.sigmaPx(:);
 end
 
-function [overlapYellow, overlapPurple] = build_overlap_matrices(ALLCOORDS, RTAB384, nStim, Library, W, H, P)
+function [overlapYellow, overlapPurple] = build_overlap_matrices(ALLCOORDS, ALLTAB, nStim, Library, W, H, P)
 nGauss = numel(Library.sigmaPx);
 overlapYellow = zeros(nStim, nGauss, 'single');
 overlapPurple = zeros(nStim, nGauss, 'single');
@@ -585,7 +591,7 @@ fprintf('Building yellow/purple overlap matrices (%d stimuli x %d templates = %d
 tBuild = tic;
 
 for stimNum = 1:nStim
-    [~, masks] = render_stim_with_masks2(ALLCOORDS, RTAB384, stimNum, ...
+    [~, masks] = render_stim_with_masks2(ALLCOORDS, ALLTAB, stimNum, ...
         'ImageSize', [W H], 'DrawDots', false);
     maskY = double(masks.yellowArm);
     maskP = double(masks.purple);
@@ -1073,6 +1079,7 @@ vePlotEarly(isfinite(vePlotEarly) & (vePlotEarly < floorPct)) = floorPct;
 vePlotLate(isfinite(vePlotLate) & (vePlotLate < floorPct)) = floorPct;
 
 figure('Color', 'w');
+set(gcf, 'Name', ttl, 'NumberTitle', 'off');
 histogram(vePlotEarly(isfinite(vePlotEarly)), 30, 'FaceColor', [0.25 0.45 0.85], 'EdgeColor', 'none');
 hold on;
 histogram(vePlotLate(isfinite(vePlotLate)), 30, 'FaceColor', [0.85 0.35 0.25], 'EdgeColor', 'none');
@@ -1085,6 +1092,7 @@ end
 
 function plot_effect_histogram(effEarly, effLate, ttl)
 figure('Color', 'w');
+set(gcf, 'Name', ttl, 'NumberTitle', 'off');
 histogram(effEarly(isfinite(effEarly)), 30, 'FaceColor', [0.25 0.45 0.85], 'EdgeColor', 'none');
 hold on;
 histogram(effLate(isfinite(effLate)), 30, 'FaceColor', [0.85 0.35 0.25], 'EdgeColor', 'none');
@@ -1106,6 +1114,7 @@ for i = 1:numel(sigmaList)
 end
 
 figure('Color', 'w');
+set(gcf, 'Name', ttl, 'NumberTitle', 'off');
 barX = 1:numel(sigmaList);
 hBar = bar(barX, [cntEarly cntLate], 'grouped', 'BarWidth', 0.9);
 hBar(1).FaceColor = [0.25 0.45 0.85];
@@ -1124,6 +1133,7 @@ end
 
 function plot_delta_color_histogram(deltaEarly, deltaLate, ttl)
 figure('Color', 'w');
+set(gcf, 'Name', ttl, 'NumberTitle', 'off');
 histogram(deltaEarly(isfinite(deltaEarly)), 30, 'FaceColor', [0.25 0.45 0.85], 'EdgeColor', 'none');
 hold on;
 histogram(deltaLate(isfinite(deltaLate)), 30, 'FaceColor', [0.85 0.35 0.25], 'EdgeColor', 'none');
@@ -1137,6 +1147,7 @@ end
 
 function plot_color_weight_components(wOccEarly, wColorEarly, sigEarly, wOccLate, wColorLate, sigLate, alphaLevel, ttl)
 figure('Color', 'w');
+set(gcf, 'Name', ttl, 'NumberTitle', 'off');
 useTiled = exist('tiledlayout', 'file') == 2;
 if useTiled
     tiledlayout(2, 2, 'TileSpacing', 'compact', 'Padding', 'compact');
@@ -1234,6 +1245,7 @@ end
 
 function plot_paired_color_difference(diffEarly, sigEarly, diffLate, sigLate, ratioThr, ttl)
 figure('Color', 'w');
+set(gcf, 'Name', ttl, 'NumberTitle', 'off');
 useTiled = exist('tiledlayout', 'file') == 2;
 if useTiled
     tiledlayout(1, 2, 'TileSpacing', 'compact', 'Padding', 'compact');
@@ -1268,6 +1280,7 @@ end
 
 function plot_rf_color_index_histogram(ciEarly, sigEarly, ciLate, sigLate, plotRange, nCentralBins, ttl)
 figure('Color', 'w');
+set(gcf, 'Name', ttl, 'NumberTitle', 'off');
 useTiled = exist('tiledlayout', 'file') == 2;
 if useTiled
     tiledlayout(1, 2, 'TileSpacing', 'compact', 'Padding', 'compact');
@@ -1310,6 +1323,7 @@ xLim = [bboxPos(1) - xMargin, bboxPos(1) + bboxPos(3) + xMargin];
 yLim = [bboxPos(2) - yMargin, bboxPos(2) + bboxPos(4) + yMargin];
 
 figure('Color', 'w');
+set(gcf, 'Name', figName, 'NumberTitle', 'off');
 useTiled = exist('tiledlayout', 'file') == 2;
 if useTiled
     tl = tiledlayout(1, 3, 'TileSpacing', 'compact', 'Padding', 'compact');
@@ -1371,10 +1385,10 @@ if exist('sgtitle', 'file') == 2
 end
 end
 
-function unionMask = build_union_occupancy_mask(ALLCOORDS, RTAB384, nStim, W, H)
+function unionMask = build_union_occupancy_mask(ALLCOORDS, ALLTAB, nStim, W, H)
 unionMask = false(H, W);
 for stimNum = 1:nStim
-    [~, masks] = render_stim_with_masks2(ALLCOORDS, RTAB384, stimNum, ...
+    [~, masks] = render_stim_with_masks2(ALLCOORDS, ALLTAB, stimNum, ...
         'ImageSize', [W H], 'DrawDots', false);
     unionMask = unionMask | masks.yellowArm | masks.purple;
 end
@@ -1447,6 +1461,7 @@ nCols = min(2, nPanels);
 nRows = ceil(nPanels / nCols);
 
 figure('Color', 'w');
+set(gcf, 'Name', figName, 'NumberTitle', 'off');
 useTiled = exist('tiledlayout', 'file') == 2;
 if useTiled
     tl = tiledlayout(nRows, nCols, 'TileSpacing', 'compact', 'Padding', 'compact');

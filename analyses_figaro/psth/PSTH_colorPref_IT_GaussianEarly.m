@@ -41,15 +41,15 @@ assert(exist(respPath, 'file') == 2, ...
     'Missing %s. Create the high-resolution IT response summary first.', respPath);
 
 Sg = load(gaussPath, 'OUT');
-Sgeo = load(tallBasePath, 'ALLCOORDS', 'RTAB384');
+Sgeo = load(tallBasePath, 'ALLCOORDS', 'ALLTAB');
 
 assert(isfield(Sg, 'OUT') && isstruct(Sg.OUT), ...
     '%s must contain struct OUT.', gaussPath);
-assert(isfield(Sgeo, 'ALLCOORDS') && isfield(Sgeo, 'RTAB384'), ...
-    '%s must contain ALLCOORDS and RTAB384.', tallBasePath);
+assert(isfield(Sgeo, 'ALLCOORDS') && isfield(Sgeo, 'ALLTAB'), ...
+    '%s must contain ALLCOORDS and ALLTAB.', tallBasePath);
 GOUT = Sg.OUT;
 ALLCOORDS = Sgeo.ALLCOORDS;
-RTAB384 = Sgeo.RTAB384;
+ALLTAB = Sgeo.ALLTAB;
 R_full = load_capsules_struct_exclusion_aware(respPath, monkeySuffix, 'cfg', cfg);
 
 assert(isfield(GOUT, 'FitSpatialEarly') && isfield(GOUT, 'PairColorEarly') && isfield(GOUT, 'RFrange'), ...
@@ -110,7 +110,7 @@ assert(~isempty(siteGlobalSel), ...
     'No IT sites passed the requested Gaussian-early color-selection criteria.');
 
 fprintf('Rebuilding IT geometry for the selected Gaussian-early centers\n');
-Tall_IT_GaussianEarly = build_all_stim_tables(ALLCOORDS, RTAB384, x_rf, y_rf);
+Tall_IT_GaussianEarly = build_all_stim_tables(ALLCOORDS, ALLTAB, x_rf, y_rf);
 
 R_resp = localize_response_rows_local(R_full, siteGlobalSel);
 [nSel, nStim, nBins] = size(R_resp.meanAct);

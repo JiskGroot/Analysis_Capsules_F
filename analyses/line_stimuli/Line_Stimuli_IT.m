@@ -21,7 +21,7 @@ else
         'Monkey must be 1 (Nilson) or 2 (Figaro).');
 end
 
-outFile = fullfile(cfg.matDir, sprintf('Tall_IT_lines_%s.mat', char(monkeySuffix)));
+outFile = fullfile(cfg.resultsDir, sprintf('Tall_IT_lines_%s.mat', char(monkeySuffix)));
 skipBuild = exist(outFile, 'file') == 2 && ~ForceRebuild;
 
 cd(repoRoot);

@@ -1,4 +1,4 @@
-function h = plot_post_affine_knn_frame(stimID_example, ALLCOORDS, RTAB384, binData, varargin)
+function h = plot_post_affine_knn_frame(stimID_example, ALLCOORDS, ALLTAB, binData, varargin)
 % PLOT_POST_AFFINE_KNN_FRAME
 % Plot one post-affine frame using the same per-bin KNN value pipeline as prep.
 %
@@ -81,7 +81,7 @@ alphaPoint = min(1, max(0, opt.alpha * alphaScale));
 
 W = 1024; H = 768;
 if opt.showStimulus
-    img = render_stim_from_ALLCOORDS(ALLCOORDS, RTAB384, stimID_example);
+    img = render_stim_from_ALLCOORDS(ALLCOORDS, ALLTAB, stimID_example);
     [H, W, ~] = size(img);
 else
     bg = reshape(uint8(255 * max(0, min(1, opt.bgColor(:)'))), 1, 1, 3);

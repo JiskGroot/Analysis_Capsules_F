@@ -1,4 +1,4 @@
-﻿% Render a visually driven V4 activity movie for the line-task stimulus set.
+% Render a visually driven V4 activity movie for the line-task stimulus set.
 %
 % Uses the same projection and coloring path as the V1 movie wrapper, but
 % localizes the response and normalization structs to V4 rows and reuses the
@@ -6,14 +6,14 @@
 
 Monkey = 2;              % 1 = Nilson, 2 = Figaro
 ExampleStimulus = 38;    % stimulus that defines the canonical projection frame for the movie
-SNRthr = 0.7;            % minimum onset SNR for the primary visually driven site set
+SNRthr = 0.2;            % minimum onset SNR for the primary visually driven site set
 pTDthr = 0.05;           % p-value threshold for attention-modulation rescue
 NminMatched = 20;        % minimum matched T/D trial weight after color balancing for attention rescue
 MinObjectStim = 1;       % site must fall on target/distractor in at least this many stimuli
 UseExpandedSelection = true; % true: onset OR attention sites, false: onset-only sites
 OnlyOnObjects = false;   % true: render only target/distractor points, false: include projected background RFs too
 MarkerSize = 5;          % scatter marker size in the movie frames
-ForceRender = false;     % if false, skip rendering when the output movie already exists
+ForceRender = true;     % if false, skip rendering when the output movie already exists
 
 cfg = config_figaro();
 
@@ -55,12 +55,12 @@ assert(exist(respMoviePath, 'file') == 2, ...
 Sgeo = load(tallPath);
 assert(isfield(Sgeo, 'Tall_V4') && isstruct(Sgeo.Tall_V4), ...
     '%s must contain struct Tall_V4.', tallFile);
-assert(isfield(Sgeo, 'ALLCOORDS') && isfield(Sgeo, 'RTAB384') && isfield(Sgeo, 'RFrange'), ...
-    '%s must contain Tall_V4, ALLCOORDS, RTAB384, and RFrange.', tallFile);
+assert(isfield(Sgeo, 'ALLCOORDS') && isfield(Sgeo, 'ALLTAB') && isfield(Sgeo, 'RFrange'), ...
+    '%s must contain Tall_V4, ALLCOORDS, ALLTAB, and RFrange.', tallFile);
 
 Tall_V4 = Sgeo.Tall_V4;
 ALLCOORDS = Sgeo.ALLCOORDS;
-RTAB384 = Sgeo.RTAB384;
+ALLTAB = Sgeo.ALLTAB;
 RFrange = Sgeo.RFrange(:);
 
 nV4 = numel(RFrange);
@@ -136,7 +136,7 @@ else
 end
 
 make_activity_movie_wrapper_safe(outFile, ...
-    Tall_V4, ALLCOORDS, RTAB384, ExampleStimulus, R_resp, SNR, ...
+    Tall_V4, ALLCOORDS, ALLTAB, ExampleStimulus, R_resp, SNR, ...
     'UseOnlyV1', false, ...
     'OnlyOnObjects', OnlyOnObjects, ...
     'SiteIdx', siteIdx, ...

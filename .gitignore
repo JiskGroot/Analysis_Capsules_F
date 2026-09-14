@@ -31,3 +31,6 @@ codegen/
 
 # Local machine config
 config_local.m
+
+# Claude Code internal session data
+.claude/

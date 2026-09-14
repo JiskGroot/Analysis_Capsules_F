@@ -11,6 +11,18 @@ timestamp = datestr(now, 'yyyymmdd_HHMMSS');
 
 for i = 1:numel(figHandles)
     fig = figHandles(i);
+
+    if ~isvalid(fig), continue; end
+
+    % Expand to at least 14 inches wide before saving (prevents text overlap).
+    set(fig, 'Units', 'inches');
+    curPos = get(fig, 'Position');
+    targetW = max(curPos(3), 14);
+    if curPos(3) < targetW
+        set(fig, 'Position', [curPos(1), curPos(2), targetW, curPos(4) * (targetW / curPos(3))]);
+        drawnow('nocallbacks');
+    end
+
     figName = get(fig, 'Name');
     if isempty(figName)
         figName = sprintf('figure_%d', fig.Number);

@@ -1,7 +1,7 @@
-function [img, meta] = render_stim_from_ALLCOORDS(ALLCOORDS, RTAB384, stimNum, varargin)
-%RENDER_STIM_FROM_ALLCOORDS Reconstruct stimulus bitmap from ALLCOORDS + RTAB384.
+function [img, meta] = render_stim_from_ALLCOORDS(ALLCOORDS, ALLTAB, stimNum, varargin)
+%RENDER_STIM_FROM_ALLCOORDS Reconstruct stimulus bitmap from ALLCOORDS + ALLTAB.
 %
-%  [img, meta] = render_stim_from_ALLCOORDS(ALLCOORDS, RTAB384, stimNum)
+%  [img, meta] = render_stim_from_ALLCOORDS(ALLCOORDS, ALLTAB, stimNum)
 %  takes:
 %     ALLCOORDS : struct with fields stim_1 ... stim_384
 %                Each entry must contain:
@@ -9,7 +9,7 @@ function [img, meta] = render_stim_from_ALLCOORDS(ALLCOORDS, RTAB384, stimNum, v
 %                   .t_fig  : [x y] endpoint of "figure/same" arm (centered px)
 %                   .t_back : [x y] endpoint of "background/diff" arm (centered px)
 %
-%     RTAB384   : 384x8 numeric array, one row per stimulus, columns:
+%     ALLTAB   : 384x8 numeric array, one row per stimulus, columns:
 %                   1  stimulus id (should match row index)
 %                   2  array/config index
 %                   3  number of growth cones
@@ -27,7 +27,7 @@ function [img, meta] = render_stim_from_ALLCOORDS(ALLCOORDS, RTAB384, stimNum, v
 %
 %  This renderer draws two round-capped "capsule" segments:
 %     s -> t_fig   and   s -> t_back
-%  with diameter = RTAB384(stimNum,7).
+%  with diameter = ALLTAB(stimNum,7).
 %
 %  Options (name-value pairs):
 %     'ImageSize'     : [W H] pixels (default [1024 768])
@@ -62,8 +62,8 @@ W = opt.ImageSize(1);
 H = opt.ImageSize(2);
 
 % Validate stimNum
-assert(stimNum >= 1 && stimNum <= size(RTAB384,1), 'stimNum out of range.');
-assert(size(RTAB384,2) >= 8, 'RTAB384 must have at least 8 columns.');
+assert(stimNum >= 1 && stimNum <= size(ALLTAB,1), 'stimNum out of range.');
+assert(size(ALLTAB,2) >= 8, 'ALLTAB must have at least 8 columns.');
 
 % -----------------------
 % Look up coords + params
@@ -75,14 +75,14 @@ s     = double(ALLCOORDS.(fieldName).s(:)');
 tFig  = double(ALLCOORDS.(fieldName).t_fig(:)');
 tBack = double(ALLCOORDS.(fieldName).t_back(:)');
 
-widthPx = double(RTAB384(stimNum, 7));   % curve width used by cgpenwid()
-colIdx  = double(RTAB384(stimNum, 8));   % color assignment index
+widthPx = double(ALLTAB(stimNum, 7));   % curve width used by cgpenwid()
+colIdx  = double(ALLTAB(stimNum, 8));   % color assignment index
 
 % -----------------------
 % Define color mapping
 % -----------------------
 
-colIdx = double(RTAB384(stimNum, 8));
+colIdx = double(ALLTAB(stimNum, 8));
 
 switch colIdx
     case 1

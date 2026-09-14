@@ -33,7 +33,7 @@ stimFields = allFields(startsWith(allFields, 'stim_'));
 nStim = max(cellfun(@(f) str2double(f(6:end)), stimFields));
 RTAB = RTAB(RTAB(:,1) <= nStim, :);   % drop IDs beyond what ALLCOORDS covers
 
-RTAB384 = nan(nStim, 8);   % output (216 rows for Figaro)
+ALLTAB = nan(nStim, 8);    % output (216 rows for Figaro)
 badStim  = [];              % stimuli with mismatches
 badCount = [];              % how many rows differ from the first
 
@@ -46,7 +46,7 @@ for s = 1:nStim
 
     rows = RTAB(idx, :);
     base = rows(1, :);
-    RTAB384(s, :) = base;
+    ALLTAB(s, :) = base;
 
     % check all rows match the first row
     mismatch = any(rows ~= base, 2);   % row-wise mismatch
@@ -64,5 +64,4 @@ else
     disp(table(badStim(:), badCount(:), 'VariableNames', {'stim','nMismatchingRows'}));
 end
 
-outName = sprintf('RTAB%d.mat', nStim);
-save(fullfile(LogDir, outName), 'RTAB384');
+save(fullfile(LogDir, 'RANDTAB_lines_monkeyF_BMP.mat'), 'ALLTAB');

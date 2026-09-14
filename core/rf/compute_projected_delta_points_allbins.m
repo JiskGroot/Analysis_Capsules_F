@@ -1,5 +1,5 @@
 function OUT = compute_projected_delta_points_allbins( ...
-    stimID_example, Tall_V1, ALLCOORDS, RTAB384, R_resp, SNRnorm, varargin)
+    stimID_example, Tall_V1, ALLCOORDS, ALLTAB, R_resp, SNRnorm, varargin)
 % COMPUTE_PROJECTED_DELTA_POINTS_ALLBINS
 % Build point-wise signed T-D values for all response bins and project them
 % to post-affine coordinates on one example stimulus geometry.
@@ -10,7 +10,7 @@ function OUT = compute_projected_delta_points_allbins( ...
 %   stimID_example : scalar stimulus index used as canonical geometry
 %   Tall_V1        : 1x384 struct array with Tall_V1(stim).T tables
 %   ALLCOORDS      : stimulus geometry struct (fields stim_1..stim_384)
-%   RTAB384        : stimulus metadata matrix/table (col 7 = width px)
+%   ALLTAB        : stimulus metadata matrix/table (col 7 = width px)
 %   R_resp         : response struct (many bins), used by compute_deltaQ_quartet
 %   SNRnorm        : normalization struct for compute_deltaQ_quartet
 %
@@ -91,10 +91,10 @@ uT = (tT - s_px) / norm(tT - s_px);
 uD = (tD - s_px) / norm(tD - s_px);
 nT = perp_toward_other(s_px, tT, tD);
 nD = perp_toward_other(s_px, tD, tT);
-if istable(RTAB384)
-    widthEx = double(RTAB384{stimID_example, 7});
+if istable(ALLTAB)
+    widthEx = double(ALLTAB{stimID_example, 7});
 else
-    widthEx = double(RTAB384(stimID_example, 7));
+    widthEx = double(ALLTAB(stimID_example, 7));
 end
 
 % Quartet map: [1 2 5 6], [3 4 7 8] per block of 8.

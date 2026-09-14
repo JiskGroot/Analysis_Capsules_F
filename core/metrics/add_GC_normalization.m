@@ -1,6 +1,6 @@
-function [T, widthPx] = add_GC_normalization(T, RTAB384, stimNum)
+function [T, widthPx] = add_GC_normalization(T, ALLTAB, stimNum)
 % ADD_GC_NORMALIZATION
-% Adds GC-normalized coordinates to table T using widthPx = RTAB384(stimNum,7).
+% Adds GC-normalized coordinates to table T using widthPx = ALLTAB(stimNum,7).
 %
 % Requirements:
 %   - T.assignment exists and contains "target","distractor","background" (and possibly others)
@@ -14,9 +14,9 @@ function [T, widthPx] = add_GC_normalization(T, RTAB384, stimNum)
 %
 % Returns widthPx for reference.
 
-widthPx = double(RTAB384(stimNum, 7));
+widthPx = double(ALLTAB(stimNum, 7));
 if ~(isfinite(widthPx) && widthPx > 0)
-    error('Invalid widthPx from RTAB384(%d,7): %g', stimNum, widthPx);
+    error('Invalid widthPx from ALLTAB(%d,7): %g', stimNum, widthPx);
 end
 
 N = height(T);

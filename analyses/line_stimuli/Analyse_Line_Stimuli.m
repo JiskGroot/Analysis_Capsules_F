@@ -12,14 +12,14 @@ load(fullfile(cfg.matDir, "Tall_V1_lines_N.mat")); % load the RF information for
 % analyze only the correct trials; if all trials need to be analyzed, set
 % onlyCorrect to false
 
-% timeWindows_SNR = [-200 0; 40 240; 300 500];
-% [meanActSNR, meanSqActSNR, nTrials, stimList] = ...
-%    avg_byStim(m1, m2, timeWindows_SNR, 'days', [1 2]);  % only days 1 and 2 here
-% R.meanAct   = meanActSNR;R.meanSqAct = meanSqActSNR;R.nTrials   = nTrials;
-% R.stimList  = stimList;R.timeWindows = timeWindows_SNR;R.tb = tb;
-% R.file_m1 = m1;R.file_m2 = m2;
+timeWindows_SNR = [-200 0; 40 240; 300 500];
+[meanActSNR, meanSqActSNR, nTrials, stimList] = ...
+   avg_byStim(m1, m2, timeWindows_SNR, 'days', [1 2]);  % only days 1 and 2 here
+R.meanAct   = meanActSNR;R.meanSqAct = meanSqActSNR;R.nTrials   = nTrials;
+R.stimList  = stimList;R.timeWindows = timeWindows_SNR;R.tb = tb;
+R.file_m1 = m1;R.file_m2 = m2;
 % save the result in a mat file:
-% save('SNR_capsules_N_d12.mat', 'R', '-v7.3');
+save(fullfile(cfg.resultsDir, 'SNR_capsules_N_d12.mat'), 'R', '-v7.3');
 
 R_snr = load_capsules_struct_exclusion_aware(fullfile(cfg.matDir, 'SNR_capsules_N_d12.mat'), "N", 'cfg', cfg);
 
@@ -149,14 +149,14 @@ legend('All sites','Significant (p<0.05)'); grid on;
 % compute the entire matrix of responses per site per stimulus, day 1 and 2.
 winSize = 10;                 % ms
 edges = -200:winSize:500;     % window edges
-% timeWindowsResp = [edges(1:end-1).'  edges(2:end).'];
-% [meanActResp, meanSqActResp, nTrials, stimList] = ...
-%    avg_byStim(m1, m2, timeWindowsResp, 'days', [1 2]);  % only days 1 and 2 here
-% 
-% R.meanAct   = meanActResp;R.meanSqAct = meanSqActResp;R.nTrials   = nTrials;
-% R.stimList  = stimList;R.timeWindows = timeWindowsResp;R.tb = tb;
-% R.file_m1 = m1;R.file_m2 = m2;
-% save('Resp_capsules_N_d12.mat', 'R', '-v7.3');
+timeWindowsResp = [edges(1:end-1).'  edges(2:end).'];
+[meanActResp, meanSqActResp, nTrials, stimList] = ...
+    avg_byStim(m1, m2, timeWindowsResp, 'days', [1 2]);  % only days 1 and 2 here
+
+R.meanAct   = meanActResp;R.meanSqAct = meanSqActResp;R.nTrials   = nTrials;
+R.stimList  = stimList;R.timeWindows = timeWindowsResp;R.tb = tb;
+R.file_m1 = m1;R.file_m2 = m2;
+save(fullfile(cfg.resultsDir,'Resp_capsules_N_d12.mat'), 'R', '-v7.3');
 R_resp = load_capsules_struct_exclusion_aware(fullfile(cfg.matDir, 'Resp_capsules_N_d12.mat'), "N", 'cfg', cfg);
 
 % best vs worst color and grey with a minimal distance to a coloured pixel

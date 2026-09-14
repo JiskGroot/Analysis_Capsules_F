@@ -64,6 +64,16 @@ cfg.figDirV1 = fullfile(cfg.figDir, 'V1');
 cfg.figDirV4 = fullfile(cfg.figDir, 'V4');
 cfg.figDirIT = fullfile(cfg.figDir, 'IT');
 
+% SNR threshold sweep: redirect all figure output to a tagged subdirectory.
+% Set global SNR_SWEEP_SUBDIR = 'snr0p5' (etc.) before running the pipeline.
+global SNR_SWEEP_SUBDIR;
+if ~isempty(SNR_SWEEP_SUBDIR)
+    cfg.figDir   = fullfile(cfg.resultsDir, 'fig_figaro', SNR_SWEEP_SUBDIR);
+    cfg.figDirV1 = fullfile(cfg.figDir, 'V1');
+    cfg.figDirV4 = fullfile(cfg.figDir, 'V4');
+    cfg.figDirIT = fullfile(cfg.figDir, 'IT');
+end
+
 if ~exist(cfg.matDir, 'dir'),   mkdir(cfg.matDir);   end
 if ~exist(cfg.resultsDir, 'dir'), mkdir(cfg.resultsDir); end
 if ~exist(cfg.figDir,   'dir'), mkdir(cfg.figDir);   end

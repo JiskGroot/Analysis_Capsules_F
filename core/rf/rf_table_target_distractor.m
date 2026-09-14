@@ -1,4 +1,4 @@
-function T = rf_table_target_distractor(ALLCOORDS, RTAB384, stimNum, x_rf, y_rf, varargin)
+function T = rf_table_target_distractor(ALLCOORDS, ALLTAB, stimNum, x_rf, y_rf, varargin)
 % RF_TABLE_TARGET_DISTRACTOR
 % For each RF center: index, x/y in pixels, color at center (yellowArm/purple/gray),
 % and whether it is on target arm (t_fig), distractor arm (t_back), or background.
@@ -19,7 +19,7 @@ p.parse(varargin{:});
 opt = p.Results;
 
 % Render + masks (dots OFF by default inside renderer)
-[~, masks, meta] = render_stim_with_masks2(ALLCOORDS, RTAB384, stimNum);
+[~, masks, meta] = render_stim_with_masks2(ALLCOORDS, ALLTAB, stimNum);
 
 W = meta.imageSize(1);
 H = meta.imageSize(2);

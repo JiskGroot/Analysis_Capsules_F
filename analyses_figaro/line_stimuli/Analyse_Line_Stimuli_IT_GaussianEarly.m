@@ -35,19 +35,19 @@ assert(exist(tallBasePath, 'file') == 2, ...
     'Missing %s. Run Line_Stimuli_IT.m first.', tallBasePath);
 
 Sg = load(gaussPath, 'OUT');
-Sgeo = load(tallBasePath, 'ALLCOORDS', 'RTAB384');
+Sgeo = load(tallBasePath, 'ALLCOORDS', 'ALLTAB');
 assert(isfield(Sg, 'OUT') && isstruct(Sg.OUT), '%s must contain struct OUT.', gaussPath);
-assert(isfield(Sgeo, 'ALLCOORDS') && isfield(Sgeo, 'RTAB384'), ...
-    '%s must contain ALLCOORDS and RTAB384.', tallBasePath);
+assert(isfield(Sgeo, 'ALLCOORDS') && isfield(Sgeo, 'ALLTAB'), ...
+    '%s must contain ALLCOORDS and ALLTAB.', tallBasePath);
 
 OUT = Sg.OUT;
 ALLCOORDS = Sgeo.ALLCOORDS;
-RTAB384 = Sgeo.RTAB384;
+ALLTAB = Sgeo.ALLTAB;
 
 assert(isfield(OUT, 'FitSpatialEarly') && isfield(OUT, 'RFrange'), ...
     '%s must contain FitSpatialEarly and RFrange.', gaussFile);
-assert(ExampleStimulus >= 1 && ExampleStimulus <= size(RTAB384, 1), ...
-    'ExampleStimulus must be between 1 and %d.', size(RTAB384, 1));
+assert(ExampleStimulus >= 1 && ExampleStimulus <= size(ALLTAB, 1), ...
+    'ExampleStimulus must be between 1 and %d.', size(ALLTAB, 1));
 
 FitEarly = OUT.FitSpatialEarly;
 RFrange = OUT.RFrange(:);
@@ -79,9 +79,9 @@ fprintf('Building Gaussian-early IT geometry (%s)\n', char(monkeySuffix));
 fprintf('Keeping %d / %d early Gaussian IT RF centers\n', nnz(keepMask), numel(keepMask));
 fprintf('Filters: %s\n', char(describe_filters_local(Opts)));
 
-Tall_IT_GaussianEarly = build_all_stim_tables(ALLCOORDS, RTAB384, x_rf, y_rf);
+Tall_IT_GaussianEarly = build_all_stim_tables(ALLCOORDS, ALLTAB, x_rf, y_rf);
 
-h = plot_projected_RFs_on_example_stim(Tall_IT_GaussianEarly, ALLCOORDS, RTAB384, ExampleStimulus, ...
+h = plot_projected_RFs_on_example_stim(Tall_IT_GaussianEarly, ALLCOORDS, ALLTAB, ExampleStimulus, ...
     'MarkerSize', Opts.MarkerSize, 'Alpha', Opts.Alpha);
 set(h.fig, 'Name', sprintf('All projected IT RFs on stim %d (Gaussian early, %s)', ...
     ExampleStimulus, char(monkeySuffix)), 'NumberTitle', 'off', ...
@@ -106,7 +106,7 @@ OUTG.plotHandle = h;
 
 if Opts.SaveTall
     outFile = fullfile(cfg.matDir, sprintf('Tall_IT_lines_GaussianEarly_%s.mat', char(monkeySuffix)));
-    save(outFile, 'Tall_IT_GaussianEarly', 'ALLCOORDS', 'RTAB384', ...
+    save(outFile, 'Tall_IT_GaussianEarly', 'ALLCOORDS', 'ALLTAB', ...
         'Monkey', 'monkeySuffix', 'RFrangeKeep', 'x_rf', 'y_rf', 'ExampleStimulus', 'Opts', '-v7.3');
     fprintf('Saved Gaussian-early IT geometry table to %s\n', outFile);
     OUTG.outFile = outFile;

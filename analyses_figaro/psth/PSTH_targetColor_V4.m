@@ -43,11 +43,11 @@ Sgeo = load(tallPath);
 
 assert(isfield(Sgeo, 'Tall_V4') && isstruct(Sgeo.Tall_V4) && ...
        isfield(Sgeo, 'RFrange') && ~isempty(Sgeo.RFrange) && ...
-       isfield(Sgeo, 'RTAB384'), ...
-    '%s must contain Tall_V4, RFrange, and RTAB384.', tallPath);
+       isfield(Sgeo, 'ALLTAB'), ...
+    '%s must contain Tall_V4, RFrange, and ALLTAB.', tallPath);
 Tall_V4 = Sgeo.Tall_V4;
 RFrange = Sgeo.RFrange(:);
-RTAB384 = Sgeo.RTAB384;
+ALLTAB = Sgeo.ALLTAB;
 nV4 = numel(RFrange);
 siteRows = (1:nV4).';
 R_full = load_capsules_struct_exclusion_aware(respPath, monkeySuffix, 'cfg', cfg);
@@ -63,7 +63,7 @@ assert(size(R_resp.timeWindows, 1) == nBins, ...
     'R_resp.timeWindows rows must equal the number of bins.');
 tCenters = mean(double(R_resp.timeWindows), 2);
 
-[TallSorted, targetColorByStim] = build_target_color_labels_local(Tall_V4, RTAB384, nStim);
+[TallSorted, targetColorByStim] = build_target_color_labels_local(Tall_V4, ALLTAB, nStim);
 [pairsA, pairsB] = build_complementary_pairs_local(nStim);
 assert(all(targetColorByStim(pairsA) ~= targetColorByStim(pairsB)), ...
     'Complementary pair target colors must swap in every pair.');
@@ -232,7 +232,7 @@ else
 end
 end
 
-function [TallSorted, targetColorByStim] = build_target_color_labels_local(Tall, RTAB384, nStim)
+function [TallSorted, targetColorByStim] = build_target_color_labels_local(Tall, ALLTAB, nStim)
 stimNums = arrayfun(@(x) x.stimNum, Tall(:));
 [stimNumsSorted, ord] = sort(stimNums(:));
 assert(numel(stimNumsSorted) == nStim && all(stimNumsSorted(:).' == 1:nStim), ...
@@ -241,7 +241,7 @@ TallSorted = Tall(ord);
 
 targetColorByStim = strings(nStim, 1);
 for stim = 1:nStim
-    colIdx = double(RTAB384(stim, 8));
+    colIdx = double(ALLTAB(stim, 8));
     if colIdx == 1
         targetColorByStim(stim) = "purple";
     elseif colIdx == 2

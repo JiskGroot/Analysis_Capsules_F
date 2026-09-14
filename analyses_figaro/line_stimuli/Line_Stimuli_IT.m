@@ -2,11 +2,16 @@
 % Mirrors the V4 setup in Line_Stimuli_V4.m, but keeps IT as a separate
 % entry point so the existing V1/V4 workflows stay unchanged.
 
+% 'THINGS'      : THINGS dataset (pixel offsets from fixation)
+% 'sn_contour'  : Sparse-noise contour RF (visual degrees → converted to pixels)
+% 'sn_gaussian' : Sparse-noise Gaussian RF (visual degrees → converted to pixels)
+RFDataset = 'THINGS';
+
 Monkey = 2; % 1 for Nilson, 2 for Figaro
 TabFile = "ObjAtt_lines_monkeyF_20240402_B1";
 ExampleStimulus = 68;
 MakeExamplePlot = true;
-ForceRebuild = false;
+ForceRebuild = true;
 
 cfg = config_figaro();
 repoRoot = cfg.repoRoot;
@@ -14,8 +19,18 @@ logDir = cfg.logsDir;
 
 if Monkey == 1
     monkeySuffix = "N";
+    MonkeyName   = "N";
+    V1 = 1:512; V4 = 513:768; IT = 769:1024;
+    pixPerDeg  = 44.82;
+    thingsFile = fullfile(cfg.priorDir, 'THINGS_RF1s_N.mat');
+    snFile     = 'C:\Users\groot2\Documents\belangrijk\2026\Capsules\maureen_mapping\20250131_monkeyN_sparsenoise_RF.mat';
 elseif Monkey == 2
     monkeySuffix = "F";
+    MonkeyName   = "F";
+    V1 = 1:512; IT = 513:832; V4 = 833:1024;
+    pixPerDeg  = 38.05;
+    thingsFile = fullfile(cfg.priorDir, 'THINGS_RF1s_F.mat');
+    snFile     = 'C:\Users\groot2\Documents\belangrijk\2026\Capsules\maureen_mapping\20240607_monkeyF_sparsenoise_RF.mat';
 else
     error('Line_Stimuli_IT:InvalidMonkey', ...
         'Monkey must be 1 (Nilson) or 2 (Figaro).');
@@ -26,10 +41,25 @@ skipBuild = exist(outFile, 'file') == 2 && ~ForceRebuild;
 
 cd(repoRoot);
 load(fullfile(logDir, TabFile));      % loads ALLCOORDS
-load(fullfile(logDir, 'RTAB216.mat'));
+load(fullfile(logDir, 'RANDTAB_lines_monkeyF_BMP.mat'));
 
-% Load RF centers/sizes and monkey-specific area ranges into the workspace.
-RFs
+%% ---- Load RF centers (pixel offsets from fixation) ----
+switch RFDataset
+    case 'THINGS'
+        rfData   = load(thingsFile, 'all_centrex', 'all_centrey');
+        x_rf_all = rfData.all_centrex(:);
+        y_rf_all = rfData.all_centrey(:);
+    case 'sn_contour'
+        S        = load(snFile, 'RF');
+        x_rf_all = S.RF.centerx(:)        * S.RF.pixperdeg;
+        y_rf_all = S.RF.centery(:)        * S.RF.pixperdeg;
+    case 'sn_gaussian'
+        S        = load(snFile, 'RF');
+        x_rf_all = S.RF.gauss_centerx(:) * S.RF.pixperdeg;
+        y_rf_all = S.RF.gauss_centery(:) * S.RF.pixperdeg;
+end
+N = numel(x_rf_all);
+IT = IT(IT <= N);
 
 RFrange = IT;
 if isempty(RFrange)
@@ -37,20 +67,20 @@ if isempty(RFrange)
         'No IT site indices are available for monkey %d.', Monkey);
 end
 
-x_rf = x(RFrange);
-y_rf = y(RFrange);
+x_rf = x_rf_all(RFrange);
+y_rf = y_rf_all(RFrange);
 
 fprintf('Using %d IT sites for monkey %s.\n', numel(RFrange), MonkeyName);
 
 % Example single-stimulus geometry table for quick inspection.
 stimNum = ExampleStimulus;
-T = rf_table_target_distractor(ALLCOORDS, RTAB384, stimNum, x_rf, y_rf);
+T = rf_table_target_distractor(ALLCOORDS, ALLTAB, stimNum, x_rf, y_rf);
 idxNaN = isnan(T.x_px) | isnan(T.y_px);
 T.assignment(idxNaN) = "NaN";
 T = add_arm_projection_metrics(T, ALLCOORDS, stimNum);
 T = add_polar_about_s(T, ALLCOORDS, stimNum, 'OnlyBackground', true);
-T = add_arc_about_s_edges(T, ALLCOORDS, RTAB384, stimNum);
-[T, widthPx] = add_GC_normalization(T, RTAB384, stimNum); %#ok<NASGU>
+T = add_arc_about_s_edges(T, ALLCOORDS, ALLTAB, stimNum);
+[T, widthPx] = add_GC_normalization(T, ALLTAB, stimNum); %#ok<NASGU>
 
 fprintf(['Example stim %d: target=%d, distractor=%d, background=%d, ' ...
          'overlap=%d\n'], ...
@@ -61,8 +91,9 @@ fprintf(['Example stim %d: target=%d, distractor=%d, background=%d, ' ...
     nnz(T.overlap));
 
 if MakeExamplePlot
-    objSites = T.RF(T.assignment == "target" | T.assignment == "distractor");
-    h = plot_stim_with_RFs(ALLCOORDS, RTAB384, stimNum, x_rf(objSites), y_rf(objSites)); %#ok<NASGU>
+    isObj = T.inBounds;%(T.assignment == "target" | T.assignment == "distractor") & T.inBounds;
+    objSites = T.RF(isObj);
+    h = plot_stim_with_RFs(ALLCOORDS, ALLTAB, stimNum, x_rf(objSites), y_rf(objSites)); %#ok<NASGU>
     title(sprintf('IT object-assigned RF centers on stim %d', stimNum));
 end
 
@@ -73,9 +104,9 @@ if skipBuild
     return;
 end
 
-Tall_IT = build_all_stim_tables(ALLCOORDS, RTAB384, x_rf, y_rf);
+Tall_IT = build_all_stim_tables(ALLCOORDS, ALLTAB, x_rf, y_rf);
 
-save(outFile, 'Tall_IT', 'ALLCOORDS', 'RTAB384', 'Monkey', 'MonkeyName', ...
-    'RFrange', 'TabFile', '-v7.3');
+save(outFile, 'Tall_IT', 'ALLCOORDS', 'ALLTAB', 'Monkey', 'MonkeyName', ...
+    'RFrange', 'TabFile', 'RFDataset', '-v7.3');
 
 fprintf('Saved IT geometry table to %s\n', outFile);

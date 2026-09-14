@@ -1,4 +1,4 @@
-function h = plot_grouped_alonggc_polygon_frame(stimID_example, ALLCOORDS, RTAB384, G, timeIdx, varargin)
+function h = plot_grouped_alonggc_polygon_frame(stimID_example, ALLCOORDS, ALLTAB, G, timeIdx, varargin)
 % PLOT_GROUPED_ALONGGC_POLYGON_FRAME
 % Plot one frame where each along_GC group is rendered as a polygon patch.
 % Group routing:
@@ -87,7 +87,7 @@ alphaPoint = min(1, max(0, opt.alpha * alphaScale));
 
 W = 1024; H = 768;
 if opt.showStimulus
-    img = render_stim_from_ALLCOORDS(ALLCOORDS, RTAB384, stimID_example);
+    img = render_stim_from_ALLCOORDS(ALLCOORDS, ALLTAB, stimID_example);
     [H, W, ~] = size(img);
 else
     bg = reshape(uint8(255 * max(0, min(1, opt.bgColor(:)'))), 1, 1, 3);

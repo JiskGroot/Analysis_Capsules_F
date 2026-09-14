@@ -1,4 +1,4 @@
-function [img, masks, meta] = render_stim_with_masks2(ALLCOORDS, RTAB384, stimNum, varargin)
+function [img, masks, meta] = render_stim_with_masks2(ALLCOORDS, ALLTAB, stimNum, varargin)
 % RENDER_STIM_WITH_MASKS
 % Like render_stim_from_ALLCOORDS, but also returns masks for yellowArm/purple/background.
 %
@@ -35,8 +35,8 @@ else
     bgRGB = bg(:)';
 end
 
-assert(stimNum >= 1 && stimNum <= size(RTAB384,1), 'stimNum out of range.');
-assert(size(RTAB384,2) >= 8, 'RTAB384 must have at least 8 columns.');
+assert(stimNum >= 1 && stimNum <= size(ALLTAB,1), 'stimNum out of range.');
+assert(size(ALLTAB,2) >= 8, 'ALLTAB must have at least 8 columns.');
 
 fieldName = sprintf('stim_%d', stimNum);
 assert(isfield(ALLCOORDS, fieldName), 'ALLCOORDS missing field %s', fieldName);
@@ -45,8 +45,8 @@ s     = double(ALLCOORDS.(fieldName).s(:)');
 tFig  = double(ALLCOORDS.(fieldName).t_fig(:)');
 tBack = double(ALLCOORDS.(fieldName).t_back(:)');
 
-widthPx = double(RTAB384(stimNum, 7));
-colIdx  = double(RTAB384(stimNum, 8));
+widthPx = double(ALLTAB(stimNum, 7));
+colIdx  = double(ALLTAB(stimNum, 8));
 
 % Color rule (as in render_stim_from_ALLCOORDS):
 %   colIdx == 1: fig = purple,    back = yellowArm

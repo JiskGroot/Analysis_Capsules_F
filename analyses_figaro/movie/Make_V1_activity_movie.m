@@ -1,19 +1,19 @@
 % Render a visually driven V1 activity movie for the line-task stimulus set.
 %
 % Mirrors Make_V4_activity_movie.m for V1 channels (1:512).
-% Unlike V4/IT, Tall_V1_lines_F.mat does not embed ALLCOORDS or RTAB384,
+% Unlike V4/IT, Tall_V1_lines_F.mat does not embed ALLCOORDS or ALLTAB,
 % so those are loaded from the log directory directly.
 
 Monkey = 2;              % 1 = Nilson, 2 = Figaro
 ExampleStimulus = 38;   % stimulus that defines the canonical projection frame for the movie
-SNRthr = 0.7;           % minimum onset SNR for the primary visually driven site set
+SNRthr = 0.2;           % minimum onset SNR for the primary visually driven site set
 pTDthr = 0.05;          % p-value threshold for attention-modulation rescue
 NminMatched = 20;       % minimum matched T/D trial weight after color balancing for attention rescue
 MinObjectStim = 1;      % site must fall on target/distractor in at least this many stimuli
 UseExpandedSelection = true; % true: onset OR attention sites, false: onset-only sites
 OnlyOnObjects = false;  % true: render only target/distractor points, false: include background RFs too
 MarkerSize = 5;         % scatter marker size in the movie frames
-ForceRender = false;    % if false, skip rendering when the output movie already exists
+ForceRender = true;    % if false, skip rendering when the output movie already exists
 
 cfg = config_figaro();
 
@@ -59,14 +59,14 @@ assert(isfield(Stall, 'Tall_V1') && isstruct(Stall.Tall_V1), ...
     '%s must contain struct Tall_V1.', tallFile);
 Tall_V1 = Stall.Tall_V1;
 
-% Tall_V1_lines_F.mat does not embed ALLCOORDS / RTAB384 (unlike V4/IT geometry files),
+% Tall_V1_lines_F.mat does not embed ALLCOORDS / ALLTAB (unlike V4/IT geometry files),
 % so load them from the log directory as Analyse_Line_Stimuli.m does.
 Sgeo = load(fullfile(cfg.logsDir, char(tabFile)));
 assert(isfield(Sgeo, 'ALLCOORDS'), 'Tab file %s must contain ALLCOORDS.', char(tabFile));
 ALLCOORDS = Sgeo.ALLCOORDS;
-Srtab = load(fullfile(cfg.logsDir, 'RTAB216.mat'));
-assert(isfield(Srtab, 'RTAB384'), 'RTAB216.mat must contain RTAB384.');
-RTAB384 = Srtab.RTAB384;
+Srtab = load(fullfile(cfg.logsDir, 'RANDTAB_lines_monkeyF_BMP.mat'));
+assert(isfield(Srtab, 'ALLTAB'), 'RANDTAB_lines_monkeyF_BMP.mat must contain ALLTAB.');
+ALLTAB = Srtab.ALLTAB;
 
 RFrange = (1:512).';
 nV1 = numel(RFrange);
@@ -140,7 +140,7 @@ else
 end
 
 make_activity_movie_wrapper_safe(outFile, ...
-    Tall_V1, ALLCOORDS, RTAB384, ExampleStimulus, R_resp, SNR, ...
+    Tall_V1, ALLCOORDS, ALLTAB, ExampleStimulus, R_resp, SNR, ...
     'UseOnlyV1', false, ...
     'OnlyOnObjects', OnlyOnObjects, ...
     'SiteIdx', siteIdx, ...

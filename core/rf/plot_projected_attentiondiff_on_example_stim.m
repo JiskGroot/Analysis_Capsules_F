@@ -16,7 +16,7 @@ function h = plot_projected_attentiondiff_on_example_stim(stimID_example, OUT, T
 %   Tall_V1        : struct array, Tall_V1(stim).T table contains RF assignment/overlap/GC coords
 %   ALLCOORDS      : geometry struct
 %   optsPlot       : struct with plotting/config options:
-%       .RTAB384   (required)
+%       .ALLTAB   (required)
 %       .pThresh   (default 0.05)
 %       .siteRange (default 1:512)
 %       .markerSize (default 18)
@@ -27,8 +27,8 @@ function h = plot_projected_attentiondiff_on_example_stim(stimID_example, OUT, T
 %   If OUT lacks clear per-site TD magnitude fields (muT/muD), prints fieldnames/sizes and errors.
 
 if nargin < 5 || isempty(optsPlot), optsPlot = struct(); end
-if ~isfield(optsPlot,'RTAB384')
-    error('optsPlot.RTAB384 is required.');
+if ~isfield(optsPlot,'ALLTAB')
+    error('optsPlot.ALLTAB is required.');
 end
 if ~isfield(optsPlot,'pThresh'), optsPlot.pThresh = 0.05; end
 if ~isfield(optsPlot,'siteRange'), optsPlot.siteRange = 1:512; end
@@ -57,7 +57,7 @@ if ~isfield(optsPlot,'siteScale'), optsPlot.siteScale = []; end
 if ~isfield(optsPlot,'alphaFullAt'), optsPlot.alphaFullAt = []; end
 if ~isfield(optsPlot,'valueFloor'), optsPlot.valueFloor = 0; end
 
-RTAB384 = optsPlot.RTAB384;
+ALLTAB = optsPlot.ALLTAB;
 siteRange = optsPlot.siteRange(:)';
 mode = lower(string(optsPlot.projectionMode));
 
@@ -125,7 +125,7 @@ uD = (tD - s_px) / norm(tD - s_px);
 nT = perpTowardOther(s_px, tT, tD);
 nD = perpTowardOther(s_px, tD, tT);
 
-widthEx = double(RTAB384(stimID_example,7));
+widthEx = double(ALLTAB(stimID_example,7));
 
 % ---- Project coordinates ----
 X = [];
@@ -594,7 +594,7 @@ end
 fig = figure('Color',optsPlot.bgColor);
 ax = axes('Position',[0 0 1 1]); hold(ax,'on');
 
-img = render_stim_from_ALLCOORDS(ALLCOORDS, RTAB384, stimID_example);
+img = render_stim_from_ALLCOORDS(ALLCOORDS, ALLTAB, stimID_example);
 imshow(img, 'Parent', ax, 'InitialMagnification','fit');
 set(ax,'Position',[0 0 1 1], 'Color', optsPlot.bgColor);
 axis(ax,'ij');

@@ -181,6 +181,19 @@ if ismatrix(R3full.nTrials) && size(R3full.nTrials,1) >= max(RFrange)
 else
     R3.nTrials = R3full.nTrials;
 end
+
+% ── IT SNR inclusion mask (colour-independent, top-10% quartets) ──────────
+maskFile = fullfile(cfg.matDir, sprintf('IT_SNR_mask_%s.mat', char(monkeySuffix)));
+if exist(maskFile, 'file') == 2
+    Smask    = load(maskFile, 'keepSites');
+    keepMask = false(nIT, 1);
+    keepMask(Smask.keepSites) = true;
+    fprintf('IT SNR mask: %d / %d sites retained.\n', nnz(keepMask), nIT);
+else
+    keepMask = true(nIT, 1);
+    warning('IT_SNR_mask:Missing', 'IT SNR mask not found — using all sites.');
+end
+
 SNR = compute_snr_per_color_sites(R3, Tall_IT, itSites, 'Verbose', false);
 muSpont = double(SNR.muSpont(itSites));
 sdSpont = double(SNR.sdSpont(itSites));
@@ -242,6 +255,7 @@ Reg = DIST.RegressionLate;
 prefDegDir = nan(nIT,1);
 betaTargetAdv = nan(nIT,1);
 for s = 1:nIT
+    if ~keepMask(s), continue; end
     if isfield(Reg(s), 'betaCos') && isfield(Reg(s), 'betaSin') && ...
             isfinite(Reg(s).betaCos) && isfinite(Reg(s).betaSin)
         prefDegDir(s) = mod(atan2d(Reg(s).betaSin, Reg(s).betaCos), 360);
@@ -252,6 +266,7 @@ for s = 1:nIT
 end
 
 for s = 1:nIT
+    if ~keepMask(s), continue; end
     validQ = isfinite(deltaLate(s,:)) & isfinite(varLate(s,:)) & isfinite(targetAdvPx(s,:));
     if ~any(validQ)
         continue;

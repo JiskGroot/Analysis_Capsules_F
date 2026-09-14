@@ -41,7 +41,7 @@ cfg.stimDir = fullfile(cfg.extrasRoot, 'monkeyN', 'comp1');
 if ~isfield(cfg, 'matRoot') || isempty(cfg.matRoot)
     cfg.matRoot = cfg.repoRoot;
 end
-cfg.matDir = fullfile(cfg.matRoot, 'data_mat');
+cfg.matDir = fullfile(cfg.matRoot, 'data/data_mat');
 
 if ~isfield(cfg, 'resultsRoot') || isempty(cfg.resultsRoot)
     error('config:ResultsRootMissing', ...

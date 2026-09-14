@@ -1,5 +1,5 @@
 function make_attention_movie_wrapper_safe(outFile, ...
-    Tall_V1, ALLCOORDS, RTAB384, stimID_example, R_resp, SNRnorm, OUT3, varargin)
+    Tall_V1, ALLCOORDS, ALLTAB, stimID_example, R_resp, SNRnorm, OUT3, varargin)
 % MAKE_ATTENTION_MOVIE_WRAPPER_SAFE
 % Render a time-resolved movie of attention effect (T-D) in 10 ms bins.
 %
@@ -10,7 +10,7 @@ function make_attention_movie_wrapper_safe(outFile, ...
 %   outFile         : output .mp4 path
 %   Tall_V1         : stimulus/site assignment table struct (1x384)
 %   ALLCOORDS       : stimulus geometry struct
-%   RTAB384         : stimulus metadata table
+%   ALLTAB         : stimulus metadata table
 %   stimID_example  : stimulus ID for rendering frame (1..384)
 %   R_resp          : response struct with many time windows (Resp_capsules_*)
 %   SNRnorm         : normalization struct (muSpont/mu* fields)
@@ -318,7 +318,7 @@ for tb = 1:nFrames
     end
 
     optsPlot = struct();
-    optsPlot.RTAB384 = RTAB384;
+    optsPlot.ALLTAB = ALLTAB;
     optsPlot.pThresh = optsMovie.pThresh;
     optsPlot.siteRange = siteRange;
     optsPlot.markerSize = optsMovie.markerSize;

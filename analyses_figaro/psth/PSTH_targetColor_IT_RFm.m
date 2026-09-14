@@ -54,11 +54,11 @@ Sgeo = load(tallPath);
 
 assert(isfield(Sgeo, 'Tall_IT') && isstruct(Sgeo.Tall_IT) && ...
        isfield(Sgeo, 'RFrange') && ~isempty(Sgeo.RFrange) && ...
-       isfield(Sgeo, 'RTAB384'), ...
-    '%s must contain Tall_IT, RFrange, and RTAB384.', tallPath);
+       isfield(Sgeo, 'ALLTAB'), ...
+    '%s must contain Tall_IT, RFrange, and ALLTAB.', tallPath);
 Tall_IT = Sgeo.Tall_IT;
 RFrange = Sgeo.RFrange(:);
-RTAB384 = Sgeo.RTAB384;
+ALLTAB = Sgeo.ALLTAB;
 nIT = numel(RFrange);
 siteRows = (1:nIT).';
 
@@ -77,7 +77,7 @@ assert(size(R3.meanAct, 1) == nIT && size(R3.meanAct, 2) == nStim, ...
 
 tCenters = mean(double(R_resp.timeWindows), 2);
 
-[TallSorted, targetColorByStim] = build_target_color_labels_local(Tall_IT, RTAB384, nStim);
+[TallSorted, targetColorByStim] = build_target_color_labels_local(Tall_IT, ALLTAB, nStim);
 [pairsA, pairsB] = build_complementary_pairs_local(nStim);
 assert(numel(pairsA) == nStim/2, 'Expected %d complementary pairs (nStim/2), got %d.', nStim/2, numel(pairsA));
 
@@ -409,19 +409,19 @@ else
 end
 end
 
-function [TallSorted, targetColorByStim] = build_target_color_labels_local(Tall_IT, RTAB384, nStim)
+function [TallSorted, targetColorByStim] = build_target_color_labels_local(Tall_IT, ALLTAB, nStim)
 stimNums = arrayfun(@(x) x.stimNum, Tall_IT(:));
 [stimNumsSorted, ord] = sort(stimNums(:));
 assert(numel(stimNumsSorted) == nStim && all(stimNumsSorted(:).' == 1:nStim), ...
     'Tall_IT.stimNum must cover 1..%d exactly.', nStim);
 TallSorted = Tall_IT(ord);
 
-assert(size(RTAB384, 1) >= nStim && size(RTAB384, 2) >= 8, ...
-    'RTAB384 must have at least %d rows and 8 columns.', nStim);
+assert(size(ALLTAB, 1) >= nStim && size(ALLTAB, 2) >= 8, ...
+    'ALLTAB must have at least %d rows and 8 columns.', nStim);
 
 targetColorByStim = strings(nStim, 1);
 for stim = 1:nStim
-    colIdx = double(RTAB384(stim, 8));
+    colIdx = double(ALLTAB(stim, 8));
     if colIdx == 1
         targetColorByStim(stim) = "purple";
     elseif colIdx == 2

@@ -1,5 +1,5 @@
-function [img, meta] = render_stim_from_ALLCOORDS(ALLCOORDS, RTAB384, stimNum, varargin)
-%RENDER_STIM_FROM_ALLCOORDS Reconstruct stimulus bitmap from ALLCOORDS + RTAB384.
+function [img, meta] = render_stim_from_ALLCOORDS(ALLCOORDS, ALLTAB, stimNum, varargin)
+%RENDER_STIM_FROM_ALLCOORDS Reconstruct stimulus bitmap from ALLCOORDS + ALLTAB.
 %
 % Color rule (as requested):
 %   colIdx == 1: colFig = purple,  colDist = yellowArm
@@ -37,8 +37,8 @@ else
 end
 
 % Validate stimNum / RTAB
-assert(stimNum >= 1 && stimNum <= size(RTAB384,1), 'stimNum out of range.');
-assert(size(RTAB384,2) >= 8, 'RTAB384 must have at least 8 columns.');
+assert(stimNum >= 1 && stimNum <= size(ALLTAB,1), 'stimNum out of range.');
+assert(size(ALLTAB,2) >= 8, 'ALLTAB must have at least 8 columns.');
 
 % -----------------------
 % Look up coords + params
@@ -50,8 +50,8 @@ s     = double(ALLCOORDS.(fieldName).s(:)');
 tFig  = double(ALLCOORDS.(fieldName).t_fig(:)');
 tBack = double(ALLCOORDS.(fieldName).t_back(:)');
 
-widthPx = double(RTAB384(stimNum, 7));
-colIdx  = double(RTAB384(stimNum, 8));
+widthPx = double(ALLTAB(stimNum, 7));
+colIdx  = double(ALLTAB(stimNum, 8));
 
 % -----------------------
 % Color mapping (requested)
