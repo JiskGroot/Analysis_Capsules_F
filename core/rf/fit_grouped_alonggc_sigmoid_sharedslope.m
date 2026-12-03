@@ -406,11 +406,17 @@ if mode == "overlay"
                 case "groupidx"
                     xlabel(axReg, 'Group index');
                 otherwise
-                    if isfield(G, 'meta') && isfield(G.meta, 'groupingVar') && ...
-                            strcmpi(string(G.meta.groupingVar), "rfEccentricity")
-                        xlabel(axReg, 'RF eccentricity midpoint');
-                    else
-                        xlabel(axReg, 'Number of growth cones (along\_GC midpoint)');
+                    gv = '';
+                    if isfield(G, 'meta') && isfield(G.meta, 'groupingVar')
+                        gv = lower(char(G.meta.groupingVar));
+                    end
+                    switch gv
+                        case 'rfeccentricity'
+                            xlabel(axReg, 'RF eccentricity midpoint');
+                        case 'along_norm'
+                            xlabel(axReg, 'Position along arm (along\_norm, 0=junction 1=tip)');
+                        otherwise
+                            xlabel(axReg, 'GC-normalised position (along\_GC midpoint)');
                     end
             end
             ylabel(axReg, 't50 (ms)');

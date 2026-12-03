@@ -161,8 +161,19 @@ for qIdx = selectedQuartets(:)'
     end
     validGeom = validGeom & sigMask(:);
 
-    along = double(Tq.along_GC(siteRange)) * widthEx;
-    perp = double(Tq.perp_signed_GC(siteRange)) * widthEx;
+    % along_GC = along/widthPx, perp_signed_GC = perp/widthPx (both from add_GC_normalization).
+    % Multiply by example widthPx to project into example-stimulus pixel coords.
+    along_gc_raw = double(Tq.along_GC(siteRange));
+    perp_gc_raw  = double(Tq.perp_signed_GC(siteRange));
+
+    isTargetSite = (asg == "target");
+    isDistrSite  = (asg == "distractor");
+    along = nan(numel(siteRange), 1);
+    perp  = nan(numel(siteRange), 1);
+    along(isTargetSite) = along_gc_raw(isTargetSite) .* widthEx;
+    along(isDistrSite)  = along_gc_raw(isDistrSite)  .* widthEx;
+    objMask = isTargetSite | isDistrSite;
+    perp(objMask) = perp_gc_raw(objMask) .* widthEx;
 
     xT = nan(numel(siteRange),1);
     yT = nan(numel(siteRange),1);

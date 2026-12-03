@@ -10,13 +10,8 @@ fprintf('Processing %d stimuli...\n', nStim);
 for stimNum = 1:nStim
 
     % ---- pipeline ----
-    try T = rf_table_target_distractor(ALLCOORDS, ALLTAB, stimNum, x_rf, y_rf);
-
-    catch
-        test = 1;
-    end
-
-    T = add_arm_projection_metrics(T, ALLCOORDS, stimNum);
+    T = rf_table_target_distractor(ALLCOORDS, ALLTAB, stimNum, x_rf, y_rf);
+    T = add_arm_projection_metrics(T, ALLCOORDS,ALLTAB, stimNum);
     T = add_polar_about_s(T, ALLCOORDS, stimNum);
     T = add_arc_about_s_edges(T, ALLCOORDS, ALLTAB, stimNum);
     [T, widthPx] = add_GC_normalization(T, ALLTAB, stimNum);

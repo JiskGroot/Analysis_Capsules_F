@@ -11,8 +11,7 @@ cfg.normMUAFile = 'ObjAtt_lines_normMUA_thick2.mat';
 cfg.trialsFile  = 'ObjAtt_lines_MUA_trials_thick2.mat';
 cfg.monkeyDir   = fullfile(cfg.dataRoot, 'Mr Nilson');
 
-% Log file that contains ALLCOORDS for the thick2 sessions (20220215).
-% The standard pipeline uses 20220201_B1; thick2 was recorded on 20220215.
+% Log file that contains ALLCOORDS for the thick2 session
 cfg.tabFile  = 'ObjAtt_lines_monkeyN_thick2_20220215_B1.mat';
 
 
@@ -33,7 +32,19 @@ if exist(tabPath, 'file') ~= 2
         'Thick ALLCOORDS log not found: %s', tabPath);
 end
 
-% ---- dedicated output directories -----------------------------------------
+% ---- Nilson channel layout ----------------------------------------------
+cfg.chanV1 = 1:512;
+cfg.chanV4 = 513:768;
+cfg.chanIT = 769:1024;
+cfg.dayCol = 11;        % ALLMAT session column for Nilson
+cfg.pixPerDeg = 25.86;  % px/deg of the thick2 sessions (Par.PixPerDeg in every 2022 lines/thick2 log).
+                        % Was 44.82 until 2026-11-19: that is the 2024 rig's screen WIDTH in deg
+                        % (2*atand(20/48.5)), not px/deg; old outputs kept as *_ppdold / ppd_old/.
+
+% ---- RF file ------------------------------------------------------------
+cfg.rfFile = fullfile(cfg.matRoot, 'data', 'data_mat_thick', 'THINGS_RF1s_N.mat');
+
+% ---- dedicated output directories ---------------------------------------
 % All thick-pipeline outputs land in results_thick/ to avoid any collision
 % with the standard pipeline's results/ directory.
 cfg.resultsDir = fullfile(cfg.resultsRoot, 'results_thick');

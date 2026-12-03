@@ -1,4 +1,4 @@
-function T = add_arm_projection_metrics(T, ALLCOORDS, stimNum, varargin)
+function T = add_arm_projection_metrics(T, ALLCOORDS,ALLTAB, stimNum, varargin)
 % ADD_ARM_PROJECTION_METRICS
 % Adds arm-projection metrics for RFs on target/distractor objects.
 %
@@ -9,8 +9,11 @@ function T = add_arm_projection_metrics(T, ALLCOORDS, stimNum, varargin)
 % Adds columns:
 %   T.along        : signed distance from s to projection point along arm axis (px)
 %                   (NOT clamped; endcaps may yield <0 or > arm length)
+%   T.along_norm   : along / arm_len of the assigned arm (0=junction, 1=tip)
 %   T.proj_x/y     : projection point on infinite arm axis (px)
 %   T.perp_signed  : signed perpendicular distance (px), positive toward other arm
+%   T.beyond_tip   : true when along < 0 (proximal base/junction) or
+%                    along > arm length (distal endcap past the outer tip)
 %
 % Options (Name-Value):
 %   'ImageSize' : [W H] (default [1024 768])
@@ -35,6 +38,10 @@ s_px     = toPx(s);
 tFig_px  = toPx(tFig);
 tBack_px = toPx(tBack);
 
+% Arm lengths (px from s to tip)
+armLenT = hypot(tFig_px(1)-s_px(1),  tFig_px(2)-s_px(2));
+armLenD = hypot(tBack_px(1)-s_px(1), tBack_px(2)-s_px(2));
+
 % Unit directions for each arm axis
 uT = unit_vec(tFig_px - s_px);   % target axis direction
 uD = unit_vec(tBack_px - s_px);  % distractor axis direction
@@ -48,9 +55,11 @@ nD = toward_other_normal(s_px, tBack_px, tFig_px);
 % ---- allocate outputs ----
 N = height(T);
 along       = nan(N,1);
+along_norm  = nan(N,1);
 proj_x      = nan(N,1);
 proj_y      = nan(N,1);
 perp_signed = nan(N,1);
+beyond_tip  = false(N,1);
 
 % Make sure assignment is string for comparisons
 assign = T.assignment;
@@ -74,9 +83,11 @@ if any(isTarget)
     d  = sum((pt - proj) .* nT, 2);  % signed perp distance (+ toward distractor)
 
     along(isTarget)       = t;
+    along_norm(isTarget)  = hypot(pt(:,1) - s_px(1), pt(:,2) - s_px(2))/armLenT;
     proj_x(isTarget)      = proj(:,1);
     proj_y(isTarget)      = proj(:,2);
     perp_signed(isTarget) = d;
+    beyond_tip(isTarget)  = t < 0 | t > armLenT;
 end
 
 % ---- distractor RFs ----
@@ -88,16 +99,20 @@ if any(isDistr)
     d  = sum((pd - proj) .* nD, 2);  % signed perp distance (+ toward target)
 
     along(isDistr)       = t;
+    along_norm(isDistr)  = t / armLenD;
     proj_x(isDistr)      = proj(:,1);
     proj_y(isDistr)      = proj(:,2);
     perp_signed(isDistr) = d;
+    beyond_tip(isDistr)  = t < 0 | t > armLenD;
 end
 
 % Attach
 T.along       = along;
+T.along_norm  = along_norm;
 T.proj_x      = proj_x;
 T.proj_y      = proj_y;
 T.perp_signed = perp_signed;
+T.beyond_tip  = beyond_tip;
 
 end
 

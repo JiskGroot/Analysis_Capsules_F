@@ -36,6 +36,9 @@ function h = plot_projected_activity_on_example_stim(Tall, ALLCOORDS, ALLTAB, ex
 %   'CoverageColor'  (default [0.70 0.70 0.70]): neutral RF-coverage color
 %   'CoverageAlphaMax' (default 0.55): maximum opacity of RF coverage
 %   'ContourLineWidth' (default 2): target/distractor outline width in smoothed mode
+%   'ProjectionMode' (default 'gc_normalized') : coordinate source for RF positions
+%       'gc_normalized' : along_GC*widthEx, perp_signed_GC*widthEx, r_s_GC*widthEx (default)
+%       'raw_pixels'    : along, perp_signed, r_s columns used directly (px as stored)
 
 p = inputParser;
 p.addParameter('TimeBin', 1, @(x) isnumeric(x) && isscalar(x) && x>=1);
@@ -62,9 +65,11 @@ p.addParameter('CoverageColor', [0.70 0.70 0.70], ...
 p.addParameter('CoverageAlphaMax', 0.55, ...
     @(x) isnumeric(x) && isscalar(x) && x>=0 && x<=1);
 p.addParameter('ContourLineWidth', 2, @(x) isnumeric(x) && isscalar(x) && x>0);
+p.addParameter('ProjectionMode', 'gc_normalized', @(x) ischar(x) || isstring(x));
 p.parse(varargin{:});
 opt = p.Results;
 plotMode = validatestring(char(opt.PlotMode), {'scatter', 'smoothed'});
+useRawPx = strcmpi(char(opt.ProjectionMode), 'raw_pixels');
 
 W = 1024; H = 768;
 toPx = @(q) [q(1) + W/2, H/2 - q(2)];
@@ -79,14 +84,18 @@ s_px = toPx(s);
 tT   = toPx(tFig);
 tD   = toPx(tBack);
 
-uT = (tT - s_px) / norm(tT - s_px);
-uD = (tD - s_px) / norm(tD - s_px);
+
 
 nT = perpTowardOther(s_px, tT, tD);
 nD = perpTowardOther(s_px, tD, tT);
 
 widthEx = double(ALLTAB(exampleStimNum,7));
 radEx   = widthEx/2;
+
+arm_len_ex_T = norm(tT - s_px); % circle extends r both sides
+arm_len_ex_D = norm(tD - s_px);
+uT = (tT - s_px) / arm_len_ex_T;
+uD = (tD - s_px) / arm_len_ex_D;
 
 alphaEx = signedAngle(uD, uT);
 sgn = sign(alphaEx); if sgn==0, sgn=1; end
@@ -151,10 +160,10 @@ for stimNum = stimList
 
     % Restrict response values to selected sites, while coverage may use all RFs.
     [x, y, keep] = project_table_rows( ...
-        TAll(sites,:), geom, opt.OnlyOnObjects);
+        TAll(sites,:), geom, opt.OnlyOnObjects, useRawPx);
     if strcmp(plotMode, 'smoothed')
         [xCoverage, yCoverage, keepCoverage] = project_table_rows( ...
-            TAll(coverageSites,:), geom, opt.OnlyOnObjects);
+            TAll(coverageSites,:), geom, opt.OnlyOnObjects, useRawPx);
         XCoverage = [XCoverage; xCoverage(keepCoverage)];
         YCoverage = [YCoverage; yCoverage(keepCoverage)];
     end
@@ -241,12 +250,9 @@ if strcmp(plotMode, 'scatter')
         end
     end
 
-    % Expand axes a bit to retain all projected scatter points.
-    xAll = [X; 1; W];
-    yAll = [Y; 1; H];
     margin = 20;
-    xlim(ax, [min(xAll)-margin, max(xAll)+margin]);
-    ylim(ax, [min(yAll)-margin, max(yAll)+margin]);
+    xlim(ax, [1-margin, W+margin]);
+    ylim(ax, [1-margin, H+margin]);
     axis(ax,'equal');
     set(ax,'YDir','reverse');
 
@@ -348,32 +354,43 @@ end
 end
 
 % -------------------- Helper: project RF table rows --------------------
-function [x, y, keep] = project_table_rows(T, geom, onlyOnObjects)
+function [x, y, keep] = project_table_rows(T, geom, onlyOnObjects, useRawPx)
 assign = string(T.assignment);
 x = nan(height(T),1);
 y = nan(height(T),1);
 
-idxT = (assign=="target") & ~isnan(T.along_GC);
+if useRawPx
+    % Raw pixel columns — along/perp_signed/r_s are already in px as
+    % measured for each individual stimulus; no rescaling needed.
+    alongAll = T.along;
+    perpAll  = T.perp_signed;
+    rAll     = T.r_s;
+else
+    % GC-normalised — rescale by example-stimulus width so all stimuli
+    % map into the same canonical pixel frame.
+    alongAll = T.along_GC * geom.widthEx;
+    perpAll  = T.perp_signed_GC * geom.widthEx;
+    rAll     = T.r_s_GC * geom.widthEx;
+end
+
+idxT = (assign=="target") & ~isnan(alongAll);
 if any(idxT)
-    along = T.along_GC(idxT) * geom.widthEx;
-    perp  = T.perp_signed_GC(idxT) * geom.widthEx;
-    pT = geom.s_px + along.*geom.uT + perp.*geom.nT;
+    pT = geom.s_px + alongAll(idxT).*geom.uT + perpAll(idxT).*geom.nT;
     x(idxT) = pT(:,1);
     y(idxT) = pT(:,2);
 end
 
-idxD = (assign=="distractor") & ~isnan(T.along_GC);
+idxD = (assign=="distractor") & ~isnan(alongAll);
 if any(idxD)
-    along = T.along_GC(idxD) * geom.widthEx;
-    perp  = T.perp_signed_GC(idxD) * geom.widthEx;
-    pD = geom.s_px + along.*geom.uD + perp.*geom.nD;
+    pD = geom.s_px + alongAll(idxD).*geom.uD + perpAll(idxD).*geom.nD;
     x(idxD) = pD(:,1);
     y(idxD) = pD(:,2);
 end
 
-idxB = (assign=="background") & ~isnan(T.r_s_GC);
+% Background arc projection (shared for both modes).
+idxB = (assign=="background") & ~isnan(rAll);
 if any(idxB)
-    rPx = T.r_s_GC(idxB) * geom.widthEx;
+    rPx = rAll(idxB);
     frac = T.arc_frac_edge(idxB);
     isInner = T.arc_isInner_edge(idxB);
     rEff = max(rPx, geom.radEx + 1e-6);

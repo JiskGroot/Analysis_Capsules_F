@@ -1,0 +1,158 @@
+﻿% Analyse_Line_Stimuli_V4.m — Figaro thick dataset
+% First-pass V4 analysis for the thick line-task stimulus set.
+%
+% Geometry QC from Tall_V4_thick_F, onset-driven screening via color-specific
+% SNR, attention-modulation screening in the 3-bin data, basic plots and
+% site-count summaries.
+%
+% Prerequisites: Line_Stimuli.m (builds Tall_V4_thick_F.mat)
+%                Analyse_Line_Stimuli.m (builds SNR_capsules_F_thick.mat)
+
+ExampleStimulus = 38;   % stimulus for quick overlay/QC plots
+SNRthr          = 0.7;  % minimum onset SNR for primary visually driven site set
+pTDthr          = 0.05; % p-value threshold for attention-modulation rescue
+NminMatched     = 20;   % minimum matched T/D trial weight for attention rescue
+MinObjectStim   = 1;    % site must fall on target/distractor in at least this many stimuli
+
+cfg          = config_thick_F();
+monkeySuffix = "F";
+tallFile     = 'Tall_V4_thick_F.mat';
+resp3binFile = 'SNR_capsules_F_thick.mat';
+
+tallPath     = fullfile(cfg.matDir, tallFile);
+resp3binPath = fullfile(cfg.matDir, resp3binFile);
+
+assert(exist(tallPath, 'file') == 2, ...
+    'Missing %s. Run Line_Stimuli.m first.', tallPath);
+assert(exist(resp3binPath, 'file') == 2, ...
+    'Missing %s. Run Analyse_Line_Stimuli.m first.', resp3binPath);
+
+Sgeo = load(tallPath);
+assert(isfield(Sgeo, 'Tall_V4') && isstruct(Sgeo.Tall_V4), ...
+    '%s must contain struct Tall_V4.', tallFile);
+assert(isfield(Sgeo, 'ALLCOORDS') && isfield(Sgeo, 'ALLTAB'), ...
+    '%s must contain ALLCOORDS and ALLTAB.', tallFile);
+assert(isfield(Sgeo, 'RFrange') && ~isempty(Sgeo.RFrange), ...
+    '%s must contain non-empty RFrange.', tallFile);
+
+Tall_V4   = Sgeo.Tall_V4;
+ALLCOORDS = Sgeo.ALLCOORDS;
+ALLTAB    = Sgeo.ALLTAB;
+RFrange   = Sgeo.RFrange(:);
+
+nV4      = numel(RFrange);
+siteRows = (1:nV4).';
+
+% Geometry summary across all stimuli.
+nTargetStim  = zeros(nV4,1);
+nDistrStim   = zeros(nV4,1);
+nBackStim    = zeros(nV4,1);
+nOverlapStim = zeros(nV4,1);
+
+for stim = 1:numel(Tall_V4)
+    T = Tall_V4(stim).T;
+    assert(height(T) >= nV4, 'Tall_V4(%d).T has too few rows.', stim);
+    assign       = string(T.assignment(siteRows));
+    nTargetStim  = nTargetStim  + (assign == "target");
+    nDistrStim   = nDistrStim   + (assign == "distractor");
+    nBackStim    = nBackStim    + (assign == "background");
+    nOverlapStim = nOverlapStim + (T.overlap(siteRows) ~= 0);
+end
+
+nObjectStim = nTargetStim + nDistrStim;
+hasObjectRF = nObjectStim >= MinObjectStim;
+
+fprintf('V4 geometry summary — Figaro thick\n');
+fprintf('Sites with >=%d target/distractor assignments: %d / %d\n', ...
+    MinObjectStim, nnz(hasObjectRF), nV4);
+fprintf('Median #object assignments per V4 site: %.1f\n', median(nObjectStim));
+fprintf('Median #overlap assignments per V4 site: %.1f\n', median(nOverlapStim));
+
+% Load 3-bin response moments and localize to V4 rows.
+S_r3    = load(resp3binPath, 'R');
+R3_full = S_r3.R;
+R3      = R3_full;
+R3.meanAct   = R3_full.meanAct(RFrange, :, :);
+R3.meanSqAct = R3_full.meanSqAct(RFrange, :, :);
+if ismatrix(R3_full.nTrials) && size(R3_full.nTrials,1) >= max(RFrange)
+    R3.nTrials = R3_full.nTrials(RFrange, :);
+else
+    R3.nTrials = R3_full.nTrials;
+end
+
+% Onset-response screening using color-specific SNR.
+SNR    = compute_snr_per_color_sites(R3, Tall_V4, siteRows, 'Verbose', true);
+SNRmat = [SNR.yellowEarly(siteRows), SNR.yellowLate(siteRows), ...
+          SNR.purpleEarly(siteRows), SNR.purpleLate(siteRows)];
+[bestSNR, bestIdx] = max(SNRmat, [], 2, 'omitnan'); %#ok<ASGLU>
+
+% Attention-modulation screening in the late window.
+optsTD = struct('v1Sites', siteRows, 'timeIdx', 3, 'excludeOverlap', true, 'verbose', false);
+OUTtd  = attention_modulation_V1_3bin(R3, Tall_V4, SNR, optsTD);
+
+matchedN       = OUTtd.wY + OUTtd.wP;
+isOnsetDriven  = hasObjectRF & isfinite(bestSNR) & (bestSNR > SNRthr);
+isAttentionMod = hasObjectRF & isfinite(OUTtd.pValueTD) & ...
+    (OUTtd.pValueTD < pTDthr) & (matchedN >= NminMatched);
+
+keepSitesPrimary  = find(isOnsetDriven);
+keepSitesExpanded = find(isOnsetDriven | isAttentionMod);
+
+fprintf('Onset-driven V4 sites (bestSNR > %.2f): %d / %d\n', SNRthr, nnz(isOnsetDriven), nV4);
+fprintf('Attention-modulated-only V4 sites (pTD < %.3f, matchedN >= %d): %d\n', ...
+    pTDthr, NminMatched, nnz(isAttentionMod & ~isOnsetDriven));
+fprintf('Expanded V4 set (onset OR attention): %d / %d\n', numel(keepSitesExpanded), nV4);
+
+% Quick look at strongest V4 sites.
+[~, ordBest] = sort(bestSNR, 'descend', 'MissingPlacement', 'last');
+kshow = min(10, nV4);
+disp(table((1:kshow).', ordBest(1:kshow), RFrange(ordBest(1:kshow)), ...
+    bestSNR(ordBest(1:kshow)), matchedN(ordBest(1:kshow)), ...
+    'VariableNames', {'Rank','LocalV4Row','GlobalSiteInR','bestSNR','matchedN'}));
+
+% Summary plots.
+figure;
+histogram(bestSNR(isfinite(bestSNR)), 30);
+xlabel('Max SNR');
+ylabel('N sites');
+title(sprintf('V4 max SNR per site (Figaro thick, N=%d)', sum(isfinite(bestSNR))));
+grid on;
+
+h = plot_projected_RFs_on_example_stim(Tall_V4, ALLCOORDS, ALLTAB, ExampleStimulus, ...
+    'MarkerSize', 4, 'Alpha', 0.15); %#ok<NASGU>
+title(sprintf('All projected V4 RFs on stim %d', ExampleStimulus));
+
+if ~isempty(keepSitesExpanded)
+    h = plot_projected_RFs_on_example_stim(Tall_V4, ALLCOORDS, ALLTAB, ExampleStimulus, ...
+        'MarkerSize', 5, 'Alpha', 0.25, 'SiteIdx', keepSitesExpanded); %#ok<NASGU>
+    title(sprintf('Selected V4 RFs on stim %d (onset OR attention)', ExampleStimulus));
+end
+
+xAlong = [];
+for stim = 1:numel(Tall_V4)
+    T      = Tall_V4(stim).T;
+    xAlong = [xAlong; T.along_GC(keepSitesExpanded)]; %#ok<AGROW>
+end
+xAlong = xAlong(isfinite(xAlong));
+
+figure;
+histogram(xAlong, 'BinMethod', 'fd');
+xlabel('along\_GC');
+ylabel('Count');
+title(sprintf('along\\_GC for selected V4 sites (Figaro thick, N=%d values)', numel(xAlong)));
+grid on;
+
+V4Select = struct();
+V4Select.monkeySuffix     = monkeySuffix;
+V4Select.RFrange          = RFrange;
+V4Select.nTargetStim      = nTargetStim;
+V4Select.nDistrStim       = nDistrStim;
+V4Select.nBackStim        = nBackStim;
+V4Select.nOverlapStim     = nOverlapStim;
+V4Select.nObjectStim      = nObjectStim;
+V4Select.hasObjectRF      = hasObjectRF;
+V4Select.SNR              = SNR;
+V4Select.bestSNR          = bestSNR;
+V4Select.OUTtd            = OUTtd;
+V4Select.keepSitesPrimary  = keepSitesPrimary;
+V4Select.keepSitesExpanded = keepSitesExpanded;

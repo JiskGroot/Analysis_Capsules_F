@@ -40,6 +40,7 @@ p.addParameter('postStartMs', 300, @(x) isnumeric(x) && isscalar(x));
 p.addParameter('preQuantilePct', 95, @(x) isnumeric(x) && isscalar(x) && x > 0 && x < 100);
 p.addParameter('cMaxPostPct', 95, @(x) isnumeric(x) && isscalar(x) && x > 0 && x < 100);
 p.addParameter('polygonShrink', 0.8, @(x) isnumeric(x) && isscalar(x) && isfinite(x));
+p.addParameter('groupingVar', 'along_GC', @(x) ischar(x) || isstring(x));
 p.addParameter('saveFile', '', @(x) ischar(x) || isstring(x));
 p.addParameter('verbose', true, @(x) islogical(x) && isscalar(x));
 p.parse(varargin{:});
@@ -136,10 +137,11 @@ for i = 1:nComb
         continue;
     end
     T = Tall_V1(stimIdx).T;
-    if siteIdx > height(T) || ~ismember('along_GC', T.Properties.VariableNames)
+    gVar = char(opt.groupingVar);
+    if siteIdx > height(T) || ~ismember(gVar, T.Properties.VariableNames)
         continue;
     end
-    along(i) = double(T.along_GC(siteIdx));
+    along(i) = double(T.(gVar)(siteIdx));
 end
 
 % Optional site-level significance filter.
@@ -296,7 +298,8 @@ G.meta = struct( ...
     'preQuantilePct', opt.preQuantilePct, ...
     'cMaxPostPct', opt.cMaxPostPct, ...
     'polygonShrink', opt.polygonShrink, ...
-    'useSiteWeights', useSiteWeights);
+    'useSiteWeights', useSiteWeights, ...
+    'groupingVar', char(opt.groupingVar));
 G.timeWindows = timeWindows;
 G.preMask = preMask;
 G.postMask = postMask;
@@ -328,7 +331,7 @@ G.weighting = struct( ...
     'maxWeight', wmax);
 
 if opt.verbose
-    fprintf('Grouped along_GC prep: %d combos -> %d groups | bins=%d\n', nValid, nGroups, nBins);
+    fprintf('Grouped %s prep: %d combos -> %d groups | bins=%d\n', char(opt.groupingVar), nValid, nGroups, nBins);
     fprintf('  group sizes min/max: %d / %d\n', min(groupCounts), max(groupCounts));
     if useSiteWeights
         fprintf('  site weights enabled: min/median/max = %.6g / %.6g / %.6g\n', wmin, wmed, wmax);

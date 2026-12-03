@@ -163,6 +163,29 @@ for i = 1:nC
     knnSiteStim{i} = zeros(0,2);
 end
 
+% Precompute along_GC for all unique (siteIdx, stimIdxSource) pairs across all bins
+% to avoid O(N*nBins) per-element struct lookups inside the bin loop.
+allSiteStim_lu = zeros(0,2);
+for tb_pre = 1:nBins
+    sTb_pre  = double(B(tb_pre).siteIdx(:));
+    stTb_pre = double(B(tb_pre).stimIdxSource(:));
+    ok_pre   = isfinite(sTb_pre) & isfinite(stTb_pre);
+    allSiteStim_lu = [allSiteStim_lu; sTb_pre(ok_pre), stTb_pre(ok_pre)]; %#ok<AGROW>
+end
+uSiteStim_lu = unique(allSiteStim_lu, 'rows');
+uAlong_lu    = nan(size(uSiteStim_lu,1), 1);
+for i_lu = 1:size(uSiteStim_lu,1)
+    s_lu  = uSiteStim_lu(i_lu,1);
+    st_lu = uSiteStim_lu(i_lu,2);
+    if st_lu >= 1 && st_lu <= numel(Tall_V1) && isfield(Tall_V1(st_lu), 'T')
+        T_lu = Tall_V1(st_lu).T;
+        if s_lu >= 1 && s_lu <= height(T_lu)
+            uAlong_lu(i_lu) = double(T_lu.along_GC(s_lu));
+        end
+    end
+end
+clear allSiteStim_lu tb_pre sTb_pre stTb_pre ok_pre i_lu s_lu st_lu T_lu
+
 for tb = 1:nBins
     tCenter(tb) = mean(double(B(tb).timeWindow));
 
@@ -185,11 +208,9 @@ for tb = 1:nBins
     sAll = sTb(finiteAll);
     stAll = stTb(finiteAll);
 
+    [tf_lu, loc_lu] = ismember([sAll, stAll], uSiteStim_lu, 'rows');
     alongAll = nan(size(sAll));
-    for j = 1:numel(sAll)
-        Tj = Tall_V1(stAll(j)).T;
-        alongAll(j) = double(Tj.along_GC(sAll(j)));
-    end
+    alongAll(tf_lu) = uAlong_lu(loc_lu(tf_lu));
 
     for i = 1:nC
         s0 = double(AnchorTable.siteIdx(i));
