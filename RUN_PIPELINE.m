@@ -49,6 +49,9 @@ run(fullfile(repoRoot, 'analyses', 'rf_overlay', 'RF_on_stim_V1.m'));
 run(fullfile(repoRoot, 'analyses', 'rf_overlay', 'RF_on_stim.m'));
 % run(fullfile(repoRoot, 'analyses', 'rf_overlay', 'AlignBitmapsRFs.m'));
 % run(fullfile(repoRoot, 'analyses', 'rf_overlay', 'AllRFs_AlignBitmaps.m'));
+% run(fullfile(repoRoot, 'analyses', 'rf_overlay', 'Show_Stimulus_Coverage_V1.m'));     % coverage of all stim arms + V1 RF centres
+% run(fullfile(repoRoot, 'analyses', 'rf_overlay', 'Interactive_Stimulus_Viewer_All.m'));   % interactive viewer: V1/V4/IT all toggled
+% run(fullfile(repoRoot, 'analyses', 'rf_overlay', 'Interactive_Stimulus_Viewer_Switch.m')); % interactive viewer: one area at a time
 
 % COLOR TUNING
 run(fullfile(repoRoot, 'analyses', 'color_tuning', 'ColorTuning_Capsules.m'));

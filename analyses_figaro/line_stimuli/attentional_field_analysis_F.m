@@ -7,11 +7,11 @@ cfg = config_figaro();
 
 %% Parameters
 iSite_local    = 320;   % local index into RFrange (1..nSites)
-x_deg          = 20;    % include quartets whose target axis is within ±x_deg of prefDeg
+if ~exist('x_deg', 'var'), x_deg = 30; end  % set before running to override
 timeBin        = 3;     % 1: [-200, 0]; 2: [40 - 240]; 3: [300:500]
 maxBarFrac     = 0.18;  % max bar height as fraction of axisHalfLen
 barHalfWFrac   = 0.010; % bar half-width as fraction of axisHalfLen
-jitterFrac     = 0.008; % jitter as fraction of axisHalfLen
+jitterFrac     = 0.040; % jitter as fraction of axisHalfLen
 stimBackground = 0;     % 0 = auto (highest preferred-side response); or stimulus number
 
 %% Load data
@@ -213,7 +213,7 @@ lg.Color = 'none';  lg.TextColor = axisCol;
 
 title(ax, sprintf('Attentional field  |  Site %d (global %d)  |  Pref = %.0f°  |  \\pm%.0f° filter  |  Late window', ...
     iSite_local, RFrange(iSite_local), prefD, x_deg), 'FontSize', 11, 'FontWeight', 'bold', 'Color', axisCol);
-text(ax, 0.02, 0.96, sprintf('n = %d quartets', nKept), 'Units', 'normalized', ...
+text(ax, 0.02, 0.96, sprintf('n = %d data points', 2*nKept), 'Units', 'normalized', ...
     'FontSize', 10, 'FontWeight', 'bold', 'Color', axisCol, 'VerticalAlignment', 'top', ...
     'HorizontalAlignment', 'left', 'HandleVisibility', 'off');
 xlim(ax, [-W_img/2 W_img/2]);  ylim(ax, [-H_img/2 H_img/2]);
@@ -232,11 +232,13 @@ ax2a = subplot(1, 2, 1, 'Parent', fig2);
 hold(ax2a, 'on');
 allX = [bProj_pref; bProj_antip];
 xPad = (max(allX) - min(allX)) * 0.12;
+rng(43);
+xjit = (rand(nKept, 1) - 0.5) * (max(allX) - min(allX)) * 0.03;
 plot(ax2a, [min(allX)-xPad max(allX)+xPad], [0 0], ':', 'Color', [0.75 0.75 0.75], 'LineWidth', 0.8, 'HandleVisibility', 'off');
 plot_regr(ax2a, bProj_antip, bAct_antip, colGray, 1.8);
 plot_regr(ax2a, bProj_pref,  bAct_pref,  colBlue, 1.8);
-scatter(ax2a, bProj_antip, bAct_antip, 38, colGray, 'filled', 'MarkerFaceAlpha', 0.70, 'DisplayName', 'Anti-preferred');
-scatter(ax2a, bProj_pref,  bAct_pref,  38, colBlue, 'filled', 'MarkerFaceAlpha', 0.70, 'DisplayName', 'Preferred');
+scatter(ax2a, bProj_antip + xjit, bAct_antip, 38, colGray, 'filled', 'MarkerFaceAlpha', 0.70, 'DisplayName', 'Anti-preferred');
+scatter(ax2a, bProj_pref  + xjit, bAct_pref,  38, colBlue, 'filled', 'MarkerFaceAlpha', 0.70, 'DisplayName', 'Preferred');
 [rP, pP] = corr_rp(bProj_pref, bAct_pref);   [rA, pA] = corr_rp(bProj_antip, bAct_antip);
 text(ax2a, 0.04, 0.97, sprintf('Pref:  r = %.2f, p = %.3f', rP, pP), 'Units', 'normalized', 'FontSize', 8, 'Color', colBlue,    'VerticalAlignment', 'top');
 text(ax2a, 0.04, 0.89, sprintf('Anti:  r = %.2f, p = %.3f', rA, pA), 'Units', 'normalized', 'FontSize', 8, 'Color', colGray*0.7, 'VerticalAlignment', 'top');
@@ -250,20 +252,28 @@ box(ax2a, 'off');  hold(ax2a, 'off');
 ax2b = subplot(1, 2, 2, 'Parent', fig2);
 hold(ax2b, 'on');
 jPad = max((max(juncProj) - min(juncProj)) * 0.12, 1);
+xjit_j = (rand(nKept, 1) - 0.5) * max(max(juncProj) - min(juncProj), 1) * 0.03;
 plot(ax2b, [min(juncProj)-jPad max(juncProj)+jPad], [0 0], ':', 'Color', [0.75 0.75 0.75], 'LineWidth', 0.8, 'HandleVisibility', 'off');
 plot_regr(ax2b, juncProj, delta, [0.25 0.25 0.25], 2.0);
-scatter(ax2b, juncProj, delta, 42, colBlue - colGray*0.4, 'filled', 'MarkerFaceAlpha', 0.70, 'HandleVisibility', 'off');
+scatter(ax2b, juncProj + xjit_j, delta, 42, colBlue - colGray*0.4, 'filled', 'MarkerFaceAlpha', 0.70, 'HandleVisibility', 'off');
 [rD, pD] = corr_rp(juncProj, delta);
 text(ax2b, 0.04, 0.97, sprintf('r = %.2f,  p = %.3f', rD, pD),          'Units', 'normalized', 'FontSize', 9, 'Color', [0.2 0.2 0.2], 'VerticalAlignment', 'top');
 xlim(ax2b, [min(juncProj)-jPad max(juncProj)+jPad]);
 xlabel(ax2b, 'Junction position along preferred axis (px)');
-ylabel(ax2b, '\DeltaActivity: preferred \minus anti-preferred (z-score)');
+ylabel(ax2b, '\DeltaActivity: preferred - anti-preferred (z-score)');
 title(ax2b, 'Attentional modulation vs position');
 box(ax2b, 'off');  hold(ax2b, 'off');
 
 sgtitle(fig2, sprintf('Site %d (global %d)  |  Pref = %.0f°  |  \\pm%.0f° filter  |  Late window', ...
     iSite_local, RFrange(iSite_local), prefD, x_deg), 'FontSize', 10, 'FontWeight', 'bold');
 
+if exist('outDir', 'var') && ~isempty(outDir) && exist(outDir, 'dir')
+    fnBase = sprintf('AFA_example_site%d_%s_%ddeg', iSite_local, monkeySuffix, x_deg);
+    drawnow;
+    print(fig,  fullfile(outDir, [fnBase '_field.png']),    '-dpng', '-r150');
+    print(fig2, fullfile(outDir, [fnBase '_activity.png']), '-dpng', '-r150');
+    fprintf('Saved example unit figures to %s\n', outDir);
+end
 
 %% Population regression + AIC (direction-tuned units only)
 % For each direction-tuned unit: fit OLS regressions predicting z-scored
@@ -356,7 +366,9 @@ end
 fprintf('AIC regression: %d / %d direction-tuned units included; %d (%.0f%%) favour separate models.\n', ...
     rCount, nTuned, sum([RESULTS.separateBetter]), 100*mean([RESULTS.separateBetter]));
 if rCount > 0
-    outFile = fullfile(cfg.resultsDir, sprintf('afa_regression_aic_%s.mat', monkeySuffix));
+    if ~exist('outDir', 'var') || isempty(outDir), outDir = cfg.resultsDir; end
+    if ~exist(outDir, 'dir'), mkdir(outDir); end
+    outFile = fullfile(outDir, sprintf('afa_regression_aic_%s_%ddeg.mat', monkeySuffix, x_deg));
     save(outFile, 'RESULTS', 'monkeySuffix', 'x_deg', 'timeBin', 'minQuartets');
     fprintf('Saved: %s\n', outFile);
 end

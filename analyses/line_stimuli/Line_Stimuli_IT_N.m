@@ -30,14 +30,14 @@ if Monkey == 1
     monkeySuffix = "N";
     MonkeyName   = "N";
     V1 = 1:512; V4 = 513:768; IT = 769:1024;
-    pixPerDeg  = 44.82;
+    pixPerDeg  = 25.86;   % lines session logs (was 44.82 = screen width in deg)
     thingsFile = fullfile(cfg.matDir, 'THINGS_RF1s_N.mat');
     snFile     = 'C:\Users\groot2\Documents\belangrijk\2026\Capsules\maureen_mapping\20250131_monkeyN_sparsenoise_RF.mat';
 elseif Monkey == 2
     monkeySuffix = "F";
     MonkeyName   = "F";
     V1 = 1:512; IT = 513:832; V4 = 833:1024;
-    pixPerDeg  = 38.05;
+    pixPerDeg  = 22.85;   % lines session logs (was 38.05 = screen width in deg)
     thingsFile = fullfile(cfg.matDir, 'THINGS_RF1s_F.mat');
     snFile     = 'C:\Users\groot2\Documents\belangrijk\2026\Capsules\maureen_mapping\20240607_monkeyF_sparsenoise_RF.mat';
 else

@@ -297,6 +297,7 @@ h = struct();
 h.fig = gcf;
 h.ax  = ax;
 h.nPoints = numel(X);
+h.X = X; h.Y = Y; h.V = V;   % projected points (used by make_activity_movie_clean)
 h.timeBin = opt.TimeBin;
 h.timeWindow = R.timeWindows(opt.TimeBin,:);
 h.plotMode = plotMode;

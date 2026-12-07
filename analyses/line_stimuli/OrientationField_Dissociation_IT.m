@@ -42,13 +42,15 @@ P.nBins       = 6;       % number of bins for population binned plots
 P.makeFigures  = true;
 P.saveResult   = true;
 P.useArrowPref = false;  % if true, use ArrowDirection prefDeg (removes phi_pref circularity)
+P.figDir       = '';     % override figure output dir ('' = use cfg.resultsDir)
+P.matOutDir    = '';     % override .mat output dir  ('' = use cfg.matDir)
+P.figFormat    = 'pdf';  % 'pdf' or 'png'
+P.cfg          = [];     % optional config override (e.g. pass config_figaro() for Figaro)
 
 if nargin >= 1 && ~isempty(Puser)
     fn = fieldnames(Puser);
     for i = 1:numel(fn), P.(fn{i}) = Puser.(fn{i}); end
 end
-
-cfg = config();
 
 if P.Monkey == 1
     monkeySuffix = 'N';
@@ -58,11 +60,22 @@ else
     error('OrientationField_Dissociation_IT:InvalidMonkey', 'P.Monkey must be 1 or 2.');
 end
 
+if ~isempty(P.cfg)
+    cfg = P.cfg;
+else
+    cfg = config();
+end
+
 inPath  = fullfile(cfg.matDir, ...
     sprintf('Attention_TargetSide_Tuning_IT_directiondelta_%s.mat', monkeySuffix));
 prefTag = '';
 if P.useArrowPref, prefTag = '_arrowPref'; end
-outPath = fullfile(cfg.matDir, ...
+matOutDir_ = cfg.matDir;
+if ~isempty(P.matOutDir)
+    matOutDir_ = P.matOutDir;
+    if ~exist(matOutDir_, 'dir'), mkdir(matOutDir_); end
+end
+outPath = fullfile(matOutDir_, ...
     sprintf('OrientationField_Dissociation_IT_%s%s.mat', monkeySuffix, prefTag));
 
 assert(exist(inPath, 'file') == 2, ...
@@ -298,9 +311,13 @@ if P.makeFigures
     cNeutral = [0.55 0.55 0.55];  % neutral grey
 
     figDir = cfg.resultsDir;
-    make_figure1_orientation(OUT, P, cOri, cNeutral, monkeySuffix, prefTag, figDir);
-    make_figure2_field(OUT, QuartetTable, P, cFld, cNeutral, monkeySuffix, prefTag, figDir);
-    make_figure3_decomposition(OUT, P, cOri, cFld, monkeySuffix, prefTag, figDir);
+    if ~isempty(P.figDir)
+        figDir = P.figDir;
+        if ~exist(figDir, 'dir'), mkdir(figDir); end
+    end
+    make_figure1_orientation(OUT, P, cOri, cNeutral, monkeySuffix, prefTag, figDir, P.figFormat);
+    make_figure2_field(OUT, QuartetTable, P, cFld, cNeutral, monkeySuffix, prefTag, figDir, P.figFormat);
+    make_figure3_decomposition(OUT, P, cOri, cFld, monkeySuffix, prefTag, figDir, P.figFormat);
 end
 
 end  % ──────────────────────── end main function ────────────────────────────
@@ -353,29 +370,25 @@ else
 end
 end
 
-function save_figure_local(fig, figDir, baseName)
-% Save a figure as a full-size PDF.
-% Paper dimensions are set to exactly match the figure so no scaling occurs.
+function save_figure_local(fig, figDir, baseName, fmt)
+if nargin < 4 || isempty(fmt), fmt = 'pdf'; end
 if isempty(figDir) || ~exist(figDir, 'dir')
     warning('OrientationField_Dissociation_IT:FigDir', ...
         'Figure directory not found, skipping save: %s', figDir);
     return;
 end
-outPath = fullfile(figDir, [baseName '.pdf']);
-
-% Read current figure size in inches
 set(fig, 'Units', 'inches');
-pos = get(fig, 'Position');   % [left bottom width height]
-w   = pos(3);
-h   = pos(4);
-
-% Set paper to exactly match figure — no shrinking, no bestfit
-set(fig, 'PaperUnits',    'inches', ...
-         'PaperSize',     [w, h],   ...
-         'PaperPosition', [0, 0, w, h]);
-
+pos = get(fig, 'Position');
+w = pos(3); h = pos(4);
 drawnow;
-print(fig, outPath, '-dpdf');
+if strcmpi(fmt, 'png')
+    outPath = fullfile(figDir, [baseName '.png']);
+    print(fig, outPath, '-dpng', '-r150');
+else
+    outPath = fullfile(figDir, [baseName '.pdf']);
+    set(fig, 'PaperUnits', 'inches', 'PaperSize', [w, h], 'PaperPosition', [0, 0, w, h]);
+    print(fig, outPath, '-dpdf');
+end
 fprintf('Figure saved: %s\n', outPath);
 end
 
@@ -484,7 +497,7 @@ end
 % =============================================================================
 %  FIGURE 1 – Orientation alignment effect
 % =============================================================================
-function make_figure1_orientation(OUT, P, cOri, cNeutral, monkeyStr, prefTag, figDir)
+function make_figure1_orientation(OUT, P, cOri, cNeutral, monkeyStr, prefTag, figDir, fmt)
 
 fig = figure('Name', sprintf('Fig1 – Orientation Effect (%s)', monkeyStr), ...
     'Color', 'w', 'Units', 'inches', 'Position', [1 1 16 6]);
@@ -569,13 +582,13 @@ title(pax, sprintf('Preferred attention direction\n(n = %d sites)', numel(prefPl
 sgtitle(fig, ...
     sprintf('Figure 1 – Object Orientation Effect  |  IT, monkey %s  |  late window', monkeyStr), ...
     'FontSize', 13, 'FontWeight', 'bold');
-save_figure_local(fig, figDir, sprintf('OrientationField_Fig1_Orientation_%s%s', monkeyStr, prefTag));
+save_figure_local(fig, figDir, sprintf('OrientationField_Fig1_Orientation_%s%s', monkeyStr, prefTag), fmt);
 end
 
 % =============================================================================
 %  FIGURE 2 – Attention field / spatial position effect
 % =============================================================================
-function make_figure2_field(OUT, QuartetTable, P, cFld, cNeutral, monkeyStr, prefTag, figDir)
+function make_figure2_field(OUT, QuartetTable, P, cFld, cNeutral, monkeyStr, prefTag, figDir, fmt)
 
 fig = figure('Name', sprintf('Fig2 – Field Effect (%s)', monkeyStr), ...
     'Color', 'w', 'Units', 'inches', 'Position', [1 1 16 6]);
@@ -711,13 +724,13 @@ title(ax3, {'Mean T–D modulation by centroid position', '(preferred direction 
 sgtitle(fig, ...
     sprintf('Figure 2 – Attention Field Effect  |  IT, monkey %s  |  late window', monkeyStr), ...
     'FontSize', 13, 'FontWeight', 'bold');
-save_figure_local(fig, figDir, sprintf('OrientationField_Fig2_Field_%s%s', monkeyStr, prefTag));
+save_figure_local(fig, figDir, sprintf('OrientationField_Fig2_Field_%s%s', monkeyStr, prefTag), fmt);
 end
 
 % =============================================================================
 %  FIGURE 3 – Joint variance decomposition
 % =============================================================================
-function make_figure3_decomposition(OUT, P, cOri, cFld, monkeyStr, prefTag, figDir)
+function make_figure3_decomposition(OUT, P, cOri, cFld, monkeyStr, prefTag, figDir, fmt)
 
 fig = figure('Name', sprintf('Fig3 – Joint Decomposition (%s)', monkeyStr), ...
     'Color', 'w', 'Units', 'inches', 'Position', [1 1 16 6]);
@@ -816,7 +829,7 @@ grid(ax3, 'on'); box(ax3, 'off');
 sgtitle(fig, ...
     sprintf('Figure 3 – Joint Variance Decomposition  |  IT, monkey %s  |  late window', monkeyStr), ...
     'FontSize', 13, 'FontWeight', 'bold');
-save_figure_local(fig, figDir, sprintf('OrientationField_Fig3_Decomposition_%s%s', monkeyStr, prefTag));
+save_figure_local(fig, figDir, sprintf('OrientationField_Fig3_Decomposition_%s%s', monkeyStr, prefTag), fmt);
 end
 
 function draw_box_local(ax, xPos, vals, col)

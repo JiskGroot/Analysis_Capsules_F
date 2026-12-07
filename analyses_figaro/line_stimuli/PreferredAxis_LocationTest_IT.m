@@ -57,7 +57,7 @@ P.makeSummaryFigures = true;
 P.makeExampleFigures = true;
 P.nExampleSites = 3;
 % T-D response field figure
-P.makeResponseFieldFigure = false;  % set true to enable
+P.makeResponseFieldFigure = true;  % set true to enable
 P.responseFieldSites      = [];     % global electrode indices to plot (e.g. [956 929 937])
 P.responseFieldSigma      = 50;     % Gaussian kernel sigma (screen coordinate units)
 P.capsuleHalfLength       = 150;    % half-length from midpoint to capsule tip (screen coords)

@@ -1,21 +1,20 @@
-function plot_afa_regression_aic(resultsDir)
+function plot_afa_regression_aic(resultsDir, deg, figDir)
 % plot_afa_regression_aic  Summary plots for the attentional-field regression AIC analysis.
+%   requiers attentional_field_analysis_ (*F/N)
+%   plot_afa_regression_aic(resultsDir, deg, figDir)
 %
-%   plot_afa_regression_aic(resultsDir)
-%
-%   Loads afa_regression_aic_N.mat and/or afa_regression_aic_F.mat from
-%   resultsDir and produces summary figures.
-%
-%   Usage:
-%       cfg = config();
-%       plot_afa_regression_aic(cfg.resultsDir);
+%   deg    : x_deg filter used when saving .mat files (default 30)
+%   figDir : directory to save PNG figures (default resultsDir)
 
-fileN = fullfile(resultsDir, 'afa_regression_aic_N.mat');
-fileF = fullfile(resultsDir, 'afa_regression_aic_F.mat');
+if nargin < 2 || isempty(deg),    deg    = 30;         end
+if nargin < 3 || isempty(figDir), figDir = resultsDir; end
+
+fileN = fullfile(resultsDir, sprintf('afa_regression_aic_N_%ddeg.mat', deg));
+fileF = fullfile(resultsDir, sprintf('afa_regression_aic_F_%ddeg.mat', deg));
 
 hasN = exist(fileN, 'file') == 2;
 hasF = exist(fileF, 'file') == 2;
-assert(hasN || hasF, 'No result files found in:\n  %s', resultsDir);
+assert(hasN || hasF, 'No result files found in:\n  %s\n(deg=%d)', resultsDir, deg);
 
 RN = []; RF = [];
 if hasN, RN = load(fileN, 'RESULTS').RESULTS; fprintf('Loaded N: %d units\n', numel(RN)); end
@@ -25,18 +24,30 @@ colN = [0.18 0.47 0.71];
 colF = [0.85 0.33 0.10];
 colM = [0.49 0.18 0.56];
 
-if hasN, plot_monkey_summary(RN, 'Nilson',  colN); end
-if hasF, plot_monkey_summary(RF, 'Figaro',  colF); end
-if hasN && hasF, plot_merged_summary(RN, RF, colN, colF, colM); end
+if hasN, save_fig(plot_monkey_summary(RN, 'Nilson', colN), figDir, sprintf('fig_afa_aic_AFA_Regression_AIC___Nilson_%ddeg', deg)); end
+if hasF, save_fig(plot_merged_summary_single(RF, 'Figaro', colF), figDir, sprintf('fig_afa_aic_AFA_Regression_AIC___Figaro_%ddeg', deg)); end
+if hasN && hasF, save_fig(plot_merged_summary(RN, RF, colN, colF, colM), figDir, sprintf('fig_afa_aic_AFA_Regression_AIC___Merged_%ddeg', deg)); end
 
-if hasN, plot_split_summary(RN,       'Nilson',          colN); end
-if hasF, plot_split_summary(RF,       'Figaro',          colF); end
-if hasN && hasF, plot_split_summary([RN RF], 'Nilson + Figaro', colM); end
+if hasN, save_fig(plot_split_summary(RN,       'Nilson',          colN), figDir, sprintf('fig_afa_aic_AFA_Regression_AIC___Split___Nilson_%ddeg', deg)); end
+if hasF, save_fig(plot_split_summary(RF,       'Figaro',          colF), figDir, sprintf('fig_afa_aic_AFA_Regression_AIC___Split___Figaro_%ddeg', deg)); end
+if hasN && hasF, save_fig(plot_split_summary([RN RF], 'Nilson + Figaro', colM), figDir, sprintf('fig_afa_aic_AFA_Regression_AIC___Split___Nilson___Figaro_%ddeg', deg)); end
 
 end
 
+function save_fig(fig, figDir, name)
+if isempty(fig) || ~isvalid(fig), return; end
+drawnow;
+print(fig, fullfile(figDir, [name '.png']), '-dpng', '-r150');
+fprintf('Saved: %s\n', fullfile(figDir, [name '.png']));
+end
+
 % =========================================================================
-function plot_monkey_summary(RESULTS, monkeyName, col)
+function fig = plot_merged_summary_single(RESULTS, monkeyName, col)
+fig = plot_monkey_summary(RESULTS, monkeyName, col);
+end
+
+% =========================================================================
+function fig = plot_monkey_summary(RESULTS, monkeyName, col)
 
 sb    = logical([RESULTS.separateBetter]);
 n     = numel(RESULTS);
@@ -75,7 +86,7 @@ sgtitle(fig, sprintf('Attentional field — regression AIC — %s', monkeyName),
 end
 
 % =========================================================================
-function plot_merged_summary(RN, RF, colN, colF, colM)
+function fig = plot_merged_summary(RN, RF, colN, colF, colM)
 
 nN   = numel(RN); nF = numel(RF);
 sb_N = logical([RN.separateBetter]);
@@ -133,12 +144,13 @@ sgtitle(fig, 'Attentional field — regression AIC — Nilson + Figaro', ...
 end
 
 % =========================================================================
-function plot_split_summary(RESULTS, label, col)
+function fig = plot_split_summary(RESULTS, label, col)
 
 sb  = logical([RESULTS.separateBetter]);
 R_s = RESULTS(sb);
 R_c = RESULTS(~sb);
 
+fig = [];
 if isempty(R_s) || isempty(R_c)
     fprintf('Split figure skipped for %s: one group is empty.\n', label);
     return;

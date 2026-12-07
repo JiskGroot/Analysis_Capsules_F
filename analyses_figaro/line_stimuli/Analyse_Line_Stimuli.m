@@ -167,15 +167,12 @@ h = plot_projected_activity_on_example_stim(Tall_V1, ALLCOORDS, ALLTAB, ExampleS
 h = plot_projected_activity_on_example_stim(Tall_V1, ALLCOORDS, ALLTAB, ExampleStimulus, R_resp, SNR, ...
     'TimeBin', 24, 'UseOnlyV1', true, 'OnlyOnObjects', false, 'MarkerSize', 5, 'SiteIdx', keepSites);
 
-
-
-
 % Reload Tall_V1 from disk to guard against variable state from V4/IT scripts
-load(fullfile(cfg.matDir, 'Tall_V1_lines_F.mat'), 'Tall_V1');
-
-make_activity_movie(Tall_V1, ALLCOORDS, ALLTAB, ExampleStimulus, R_resp, SNR, ...
-    fullfile(cfg.figDirV1, 'V1_activity_movie_F.mp4'));
-
-make_activity_movie_wrapper_safe(fullfile(cfg.figDirV1, 'V1_activity_movie_keepSites_F.mp4'), ...
-     Tall_V1, ALLCOORDS, ALLTAB, ExampleStimulus, R_resp, SNR, 'UseOnlyV1', true,'OnlyOnObjects', false, ...
-     'SiteIdx', keepSites, 'MarkerSize', 5);
+% load(fullfile(cfg.matDir, 'Tall_V1_lines_F.mat'), 'Tall_V1');
+% 
+% make_activity_movie(Tall_V1, ALLCOORDS, ALLTAB, ExampleStimulus, R_resp, SNR, ...
+%     fullfile(cfg.figDirV1, 'V1_activity_movie_F.mp4'));
+% 
+% make_activity_movie_wrapper_safe(fullfile(cfg.figDirV1, 'V1_activity_movie_keepSites_F.mp4'), ...
+%      Tall_V1, ALLCOORDS, ALLTAB, ExampleStimulus, R_resp, SNR, 'UseOnlyV1', true,'OnlyOnObjects', false, ...
+%      'SiteIdx', keepSites, 'MarkerSize', 5);
