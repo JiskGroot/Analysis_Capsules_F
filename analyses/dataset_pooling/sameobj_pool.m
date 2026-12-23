@@ -36,7 +36,9 @@
 %             x (RF on crocodile / RF on monkey), pooled over attention conditions,
 %             (response - spont) / s.d. of spont over trials; N > 0.7, F > 0.5
 %   'day5'  : normMUA SNR (min over recording days) >= 5 (Paolo's rule)
-%   Both: channels with spont s.d. > NOISE_MAX x the area median removed.
+%   'att'   : attention-modulated sites, lines rule p(T vs D) < 0.05 (sameobj_att_sites.m);
+%             circular for the effect size, see sameobj_att_heldout.m
+%   All: channels with spont s.d. > NOISE_MAX x the area median removed.
 % Statistics: site = channel (one site mean over all its observations in the
 % pool), mean over sites; 95% CI from a hierarchical bootstrap (trials
 % resampled within each picture x condition, shared by all channels;
@@ -47,23 +49,34 @@
 %   sameobj_summary_<pool>.png       late modulation per area, lines vs SNR>=5, per dataset
 %   sameobj_<pool>.mat, sameobj_log.txt (console)
 %
-% Inputs (workspace, optional): POOLS_RUN, NBOOT, REBUILD, IT_RULE, V4_RULE
+% Inputs (workspace, optional): POOLS_RUN, NBOOT, REBUILD, IT_RULE, V4_RULE,
+%   KMODE / KFRAC (map kernel, sameobj_rf_kernel.m; default half the RF size, maps
+%   get the suffix _rfk50), REDRAW (true = only redraw the maps from sameobj_<pool>.mat)
 
 if ~exist('POOLS_RUN', 'var'), POOLS_RUN = {'grey', 'city'}; end
 if ~exist('NBOOT', 'var'), NBOOT = 1000; end
 if ~exist('REBUILD', 'var'), REBUILD = false; end
+if ~exist('REDRAW', 'var'), REDRAW = false; end
+if ~exist('KMODE', 'var'), KMODE = 'rf'; end      % 'rf' = one s.d. per area from the RF sizes (sameobj_rf_kernel.m) | 'fixed' = KERNEL template units
+if ~exist('KFRAC', 'var'), KFRAC = 0.5; end       % kernel s.d. = KFRAC x RF-size s.d. (KMODE 'rf'); suffix _rfk (1) or _rfk<100*KFRAC>
 if ~exist('V4_RULE', 'var'), V4_RULE = 'strict'; end
 if ~exist('IT_RULE', 'var'), IT_RULE = 'dominant'; end
 CFG.RULE = {'strict', V4_RULE, IT_RULE};
 CFG.DOM_MIN = 0.25; CFG.DOM_RATIO = 3;
 SNR_TH = struct('N', 0.7, 'F', 0.5); DAY_TH = 5; CFG.NOISE_MAX = 5;
-RULES = {'lines', 'day5'}; RLAB = {'SNR lines (N>0.7, F>0.5)', 'SNR_{day} \geq 5'};
+RULES = {'lines', 'day5', 'att'}; RLAB = {'SNR lines (N>0.7, F>0.5)', 'SNR_{day} \geq 5', 'attention p < 0.05'}; nRu = numel(RULES);
 AREAS = {'V1', 'V4', 'IT'};
 KERNEL = [15 15 25]; MIN_W = 8;                 % map kernel s.d. (template units) per area
 ROOT = 'C:\Users\groot2\Documents\belangrijk\2026\Capsules\';
 OUT = [ROOT 'results\dataset_pooling'];
 FIG = fullfile(OUT, 'sameobj'); CACHE = fullfile(FIG, 'cache');
 if ~isfolder(CACHE), mkdir(CACHE); end
+if strcmp(KMODE, 'rf')
+    RFK = sameobj_rf_kernel(CACHE); KERNEL = KFRAC * RFK.sdTpl;   % template units (same in every pool)
+    KSFX = '_rfk'; if KFRAC ~= 1, KSFX = sprintf('_rfk%.0f', 100 * KFRAC); end
+else, KSFX = '';
+end
+fprintf('map kernel s.d. (%s) %s template units (V1/V4/IT)\n', KMODE, mat2str(KERNEL, 3));
 CFG.OUT = OUT; CFG.CACHE = CACHE;
 CFG.B = [char([92 92]) strjoin({'vs03','vs03-vandc-2','Object_attention','Shapes'}, filesep) filesep];
 CFG.RFF = struct('N', [ROOT 'data\data_mat_thick\THINGS_RF1s_N.mat'], 'F', [ROOT 'data\data_mat\THINGS_RF1s_F.mat']);
@@ -89,6 +102,10 @@ set(groot, 'DefaultAxesFontName', 'Arial', 'DefaultTextFontName', 'Arial');
 for ip = 1:numel(POOLS_RUN)
     pool = POOLS_RUN{ip}; SETS = POOL.(pool); nK = numel(SETS);
     RES = struct(); OBS = struct();
+    if REDRAW
+        Sr = load(fullfile(FIG, sprintf('sameobj_%s.mat', pool)), 'RES', 'OBS', 'SETS'); assert(isequal(Sr.SETS, SETS));
+        RES = Sr.RES; OBS = Sr.OBS; L_ = load(fullfile(CACHE, sprintf('obs_N_%s.mat', SETS{1})), 'Dk'); TPL = L_.Dk.TPL;
+    else
     for M = 'NF'
         %% observations per dataset (cached)
         D = cell(1, nK);
@@ -108,9 +125,10 @@ for ip = 1:numel(POOLS_RUN)
 
         %% concatenate observations; site selection per rule
         O = struct('k', [], 'ch', [], 'area', [], 'cls', [], 'w', [], 'm', [], 'mE', [], 'l2', [], 'l1', [], 'sg', [], 'pass', []);
+        ATT = sameobj_att_sites(D);
         for k = 1:nK
             Dk = D{k}; ob = Dk.obs; s = Dk.site;
-            pass = [s.snr(ob.site) >= SNR_TH.(M), s.snrDay(ob.site) >= DAY_TH] & ~s.noisy(ob.site);
+            pass = [s.snr(ob.site) >= SNR_TH.(M), s.snrDay(ob.site) >= DAY_TH, ATT.sig(s.ch(ob.site))] & ~s.noisy(ob.site);
             nR = size(Dk.L, 1); l2 = sub2ind([nR Dk.nS], s.row(ob.site), ob.g2); l1 = sub2ind([nR Dk.nS], s.row(ob.site), ob.g1);
             O.k = [O.k; k * ones(numel(ob.site), 1)]; O.ch = [O.ch; s.ch(ob.site)]; O.area = [O.area; s.area(ob.site)];
             O.cls = [O.cls; ob.cls]; O.w = [O.w; ob.w]; O.sg = [O.sg; ob.sg];
@@ -122,7 +140,7 @@ for ip = 1:numel(POOLS_RUN)
         [uch, ~, ci_] = unique(O.ch); nCh = numel(uch); nObs = numel(O.m);
         G = struct('a', {}, 'r', {}, 'k', {}, 'sel', {});
         for a = 1:3
-            for r = 1:2
+            for r = 1:nRu
                 for k = 0:nK
                     sel = O.area == a & O.pass(:, r) & (k == 0 | O.k == k);
                     G(end + 1) = struct('a', a, 'r', r, 'k', k, 'sel', sel); %#ok<SAGROW>
@@ -154,6 +172,7 @@ for ip = 1:numel(POOLS_RUN)
     RES.NF = struct('G', RES.N.G, 'est', (RES.N.est + RES.F.est) / 2, 'estE', (RES.N.estE + RES.F.estE) / 2, ...
         'boot', (RES.N.boot + RES.F.boot) / 2, 'bootE', (RES.N.bootE + RES.F.bootE) / 2, ...
         'nSite', RES.N.nSite + RES.F.nSite, 'nObs', RES.N.nObs + RES.F.nObs);
+    end
 
     %% table
     MKS = {'N', 'F', 'NF'};
@@ -164,7 +183,7 @@ for ip = 1:numel(POOLS_RUN)
     end
     fprintf('target - not target, 200-500 ms, site means [95%% CI]; 40-100 ms check; z = est / bootstrap s.d.\n');
     for a = 1:3
-        for r = 1:2
+        for r = 1:nRu
             for im = 1:3
                 X = RES.(MKS{im});
                 q = find([X.G.a] == a & [X.G.r] == r & [X.G.k] == 0);
@@ -176,8 +195,8 @@ for ip = 1:numel(POOLS_RUN)
     end
 
     %% maps: one figure per rule, rows = areas, columns = N, F, N+F x animal
-    COV = nan(3, 2, 3, 2);                          % area x rule x monkey x animal: % of the animal covered
-    for r = 1:2
+    COV = nan(3, nRu, 3, 2);                          % area x rule x monkey x animal: % of the animal covered
+    for r = 1:nRu
         fig = figure('Color', 'w', 'Units', 'centimeters', 'Position', [1 1 30 9.2], 'Visible', 'off');
         tl = tiledlayout(fig, 3, 6, 'TileSpacing', 'compact', 'Padding', 'compact');
         for a = 1:3
@@ -216,20 +235,22 @@ for ip = 1:numel(POOLS_RUN)
         end
         title(tl, {sprintf('Pool %s (%s)', pool, strjoin(cellfun(@(s) DLAB(s), SETS, 'UniformOutput', false), ' + ')), ...
             sprintf('late (200-500 ms) modulation on each animal, %s; N+F = mean of the monkey maps', RLAB{r})}, 'FontSize', 8);
-        exportgraphics(fig, fullfile(FIG, sprintf('sameobj_maps_%s_%s.png', pool, RULES{r})), 'Resolution', 220); close(fig);
+        exportgraphics(fig, fullfile(FIG, sprintf('sameobj_maps_%s_%s%s.png', pool, RULES{r}, KSFX)), 'Resolution', 220); close(fig);
     end
+
+    if REDRAW, continue; end
 
     %% summary: per area, N / F / N+F, both SNR rules; per dataset below
     fig = figure('Color', 'w', 'Units', 'centimeters', 'Position', [1 1 20 11], 'Visible', 'off', ...
         'DefaultAxesFontSize', 7, 'DefaultAxesTickDir', 'out', 'DefaultAxesBox', 'off');
-    RC = [0.10 0.45 0.25; 0.55 0.55 0.55];
+    RC = [0.10 0.45 0.25; 0.55 0.55 0.55; 0.85 0.45 0.10];
     for a = 1:3
         ax = subplot(2, 3, a); hold(ax, 'on');
         for im = 1:3
             X = RES.(MKS{im});
-            for r = 1:2
+            for r = 1:nRu
                 q = find([X.G.a] == a & [X.G.r] == r & [X.G.k] == 0);
-                ci = prctile(X.boot(:, q), [2.5 97.5]); x = im + (r - 1.5) * 0.28;
+                ci = prctile(X.boot(:, q), [2.5 97.5]); x = im + (r - (nRu + 1) / 2) * 0.24;
                 plot(ax, [x x], ci, '-', 'Color', RC(r, :), 'LineWidth', 1.2);
                 plot(ax, x, X.est(q), 'o', 'MarkerSize', 4.5, 'MarkerFaceColor', RC(r, :), 'MarkerEdgeColor', 'w');
                 text(ax, x, ci(2), sprintf('%d', X.nSite(q)), 'FontSize', 5.5, 'HorizontalAlignment', 'center', ...
@@ -242,16 +263,17 @@ for ip = 1:numel(POOLS_RUN)
         if a == 1
             h1 = plot(ax, NaN, NaN, 'o', 'MarkerFaceColor', RC(1, :), 'MarkerEdgeColor', 'w');
             h2 = plot(ax, NaN, NaN, 'o', 'MarkerFaceColor', RC(2, :), 'MarkerEdgeColor', 'w');
-            legend(ax, [h1 h2], {'SNR lines (N>0.7, F>0.5)', 'SNR_{day} \geq 5'}, 'Box', 'off', 'Location', 'southoutside', 'FontSize', 6);
+            h3 = plot(ax, NaN, NaN, 'o', 'MarkerFaceColor', RC(3, :), 'MarkerEdgeColor', 'w');
+            legend(ax, [h1 h2 h3], RLAB, 'Box', 'off', 'Location', 'southoutside', 'FontSize', 6);
         end
         ax = subplot(2, 3, 3 + a); hold(ax, 'on');
         for im = 1:2
             X = RES.(MKS{im});
             for k = 1:nK
-                for r = 1:2
+                for r = 1:nRu
                     q = find([X.G.a] == a & [X.G.r] == r & [X.G.k] == k);
                     if X.nSite(q) == 0, continue; end
-                    ci = prctile(X.boot(:, q), [2.5 97.5]); x = (im - 1) * (nK + 1) + k + (r - 1.5) * 0.3;
+                    ci = prctile(X.boot(:, q), [2.5 97.5]); x = (im - 1) * (nK + 1) + k + (r - (nRu + 1) / 2) * 0.24;
                     plot(ax, [x x], ci, '-', 'Color', RC(r, :), 'LineWidth', 0.9);
                     plot(ax, x, X.est(q), 'o', 'MarkerSize', 3.5, 'MarkerFaceColor', RC(r, :), 'MarkerEdgeColor', 'w');
                 end
@@ -268,7 +290,7 @@ for ip = 1:numel(POOLS_RUN)
     save(fullfile(FIG, sprintf('sameobj_%s.mat', pool)), 'RES', 'OBS', 'COV', 'SETS', 'AREAS', 'RULES', 'CFG', 'SNR_TH', 'DAY_TH', 'NBOOT', 'KERNEL', '-v7.3');
     fprintf('coverage (%% of the animal with map opacity >= 0.5, kernel weight >= %g), [N F N+F] per rule:\n', MIN_W / 2);
     for a = 1:3
-        for r = 1:2
+        for r = 1:nRu
             fprintf('  %s %-5s crocodile %s  monkey %s\n', AREAS{a}, RULES{r}, mat2str(round(squeeze(COV(a, r, :, 1))')), mat2str(round(squeeze(COV(a, r, :, 2))')));
         end
     end

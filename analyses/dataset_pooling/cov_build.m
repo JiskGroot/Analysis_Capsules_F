@@ -25,9 +25,14 @@
 %   site table: ch array c (complex screen px) r (px) snr
 %   info struct: k, anchor spread, match counts, reflection check
 %
-% Inputs (workspace, optional): MONKEYS, DATASETS (cellstr), OUT_DIR
+% Inputs (workspace, optional): MONKEYS, DATASETS (cellstr), OUT_DIR,
+%   HALF (0 default = intact trials; 1 = chimera trials of comp_half and
+%   back_grid_half_NEW1, templates from _logs/temp_figs_half.mat complexity 1
+%   (crocodile front + monkey hind legs; monkey front + crocodile tail), output
+%   cov_<M>_<dataset>_chim.mat)
 
 if ~exist('MONKEYS', 'var'), MONKEYS = 'NF'; end
+if ~exist('HALF', 'var'), HALF = 0; end
 if ~exist('OUT_DIR', 'var'), OUT_DIR = 'C:\Users\groot2\Documents\belangrijk\2026\Capsules\results\dataset_pooling'; end
 if ~isfolder(OUT_DIR), mkdir(OUT_DIR); end
 B = [char([92 92]) strjoin({'vs03','vs03-vandc-2','Object_attention','Shapes'}, filesep) filesep];
@@ -36,6 +41,8 @@ HX = 512; HY = 384;
 
 % dataset spec: name, data file stem, rule, RF period, columns (correct, day, half)
 SPEC.N = {
+  'comp2',               'Shapes_comp2',              'comp',  '2022', [9 10 0]
+  'comp3',               'Shapes_comp3',              'comp',  '2022', [9 10 0]
   'comp4',               'Shapes_comp4',              'comp',  '2022', [9 10 0]
   'comp_nat',            'Shapes_comp_nat',           'comp',  '2022', [9 10 0]
   'comp_text',           'Shapes_comp_text',          'comp',  '2022', [9 10 0]
@@ -46,6 +53,8 @@ SPEC.N = {
   'back_grid4',          'back_grid4',                'gcgrid','2024', [9 10 0]
   'back_grid_half_NEW1', 'back_grid_half_NEW1',       'sgrid', '2024', [10 11 9]};
 SPEC.F = {
+  'comp2',               'comp2',                     'comp',  'F', [9 10 0]
+  'comp3',               'comp3',                     'comp',  'F', [9 10 0]
   'comp4',               'comp4',                     'comp',  'F', [9 10 0]
   'comp_nat',            'comp_nat',                  'comp',  'F', [9 10 0]
   'comp_text',           'comp_text',                 'comp',  'F', [9 10 0]
@@ -65,33 +74,40 @@ th = linspace(0, 2 * pi, 65); th(end) = [];
 
 for M = MONKEYS
     L = [B 'monkey' M filesep '_logs' filesep];
-    tf = load([L 'temp_figs.mat']); tf = tf.temp_figures;
-    for c = 1:2
-        t = tf.(sprintf('class%d_complexity4', c));
-        TPL(c).w = double(t.X(:)) + 1i * double(t.Y(:)); %#ok<SAGROW>
-        TPL(c).cue = double(t.cues(:, 1)) + 1i * double(t.cues(:, 2));
-        TPL(c).rf = double(t.RFs(:, 1)) + 1i * double(t.RFs(:, 2));
-        TPL(c).gc = double(t.all_centers(:, 1)) + 1i * double(t.all_centers(:, 2));
-        TPL(c).gcr = double(t.all_radii(:));
-        TPL(c).ms = double(t.mean_size);
-    end
+    if HALF, tf = load([L 'temp_figs_half.mat']); else, tf = load([L 'temp_figs.mat']); end
+    tf = tf.temp_figures;
     S = SPEC.(M);
     for k = 1:size(S, 1)
         ds = S{k, 1};
         if exist('DATASETS', 'var') && ~ismember(ds, DATASETS), continue; end
         rule = S{k, 3}; per = S{k, 4}; cols = S{k, 5};
-        out = fullfile(OUT_DIR, sprintf('cov_%s_%s.mat', M, ds));
+        % template complexity: chimeras 1; morph sets comp1-comp3 their own level; all others 4
+        tokc = regexp(ds, '^comp([123])$', 'tokens', 'once');
+        if HALF, cpx = 1; elseif ~isempty(tokc), cpx = str2double(tokc{1}); else, cpx = 4; end
+        clear TPL
+        for c = 1:2
+            t = tf.(sprintf('class%d_complexity%d', c, cpx));
+            TPL(c).w = double(t.X(:)) + 1i * double(t.Y(:)); %#ok<SAGROW>
+            TPL(c).cue = double(t.cues(:, 1)) + 1i * double(t.cues(:, 2));
+            TPL(c).rf = double(t.RFs(:, 1)) + 1i * double(t.RFs(:, 2));
+            TPL(c).gc = double(t.all_centers(:, 1)) + 1i * double(t.all_centers(:, 2));
+            TPL(c).gcr = double(t.all_radii(:));
+            TPL(c).ms = double(t.mean_size);
+        end
+        if HALF && cols(3) == 0, continue; end              % no chimeras in this set
+        out = fullfile(OUT_DIR, sprintf('cov_%s_%s%s.mat', M, ds, repmat('_chim', 1, HALF > 0)));
         fprintf('\n=== %s %s (%s)\n', M, ds, rule);
 
         %% data trials
         mt = matfile([B 'monkey' M filesep 'ObjAtt_' S{k, 2} '_MUA_trials.mat']);
         AM = mt.ALLMAT;
         keep = AM(:, cols(1)) == 1;
-        if cols(3) > 0, keep = keep & AM(:, cols(3)) == 0; end
+        if cols(3) > 0, keep = keep & AM(:, cols(3)) == HALF; end
         trialAll = find(keep);                           % row in ALLMAT / trial in normMUA
         AM = AM(keep, :);
         day = AM(:, cols(2));
-        fprintf('  %d correct intact trials\n', size(AM, 1));
+        if HALF, tl = 'chimera'; else, tl = 'intact'; end
+        fprintf('  %d correct %s trials\n', size(AM, 1), tl);
 
         %% design rows from every session table
         d = dir([L 'RANDTAB_ObjAtt_Shapes_' ds '_monkey' M '_*.mat']);
@@ -120,7 +136,7 @@ for M = MONKEYS
         [uk, ~, ik] = unique(TK, 'rows');
         nT = size(AM, 1); gi = zeros(nT, 1); amb = false(nT, 1);
         for u = 1:size(uk, 1)
-            cand = find(all(DK == uk(u, :), 2) & (isnan(DH) | DH == 0));
+            cand = find(all(DK == uk(u, :), 2) & (isnan(DH) | DH == HALF));
             if isempty(cand), continue; end
             cc_ = DC(cand, 1:3);
             if size(unique(round([real(cc_) imag(cc_)] * 1e3), 'rows'), 1) > 1
@@ -216,8 +232,8 @@ for M = MONKEYS
 
         %% image check of the reflection on stimuli whose bitmap matches P (comp sets, last stimulus set)
         info.imgCheck = [NaN NaN];
-        folder = containers.Map({'comp4','comp_nat','comp_text','comp_back100','comp_half','back_grid4','nat_grid4','back_grid_half_NEW1'}, ...
-            {'comp4','comp_nat','comp_text','comp_back100','comp_half','back_grid','nat_grid','back_grid_half_NEW'});
+        folder = containers.Map({'comp2','comp3','comp4','comp_nat','comp_text','comp_back100','comp_half','back_grid4','nat_grid4','back_grid_half_NEW1'}, ...
+            {'comp2','comp3','comp4','comp_nat','comp_text','comp_back100','comp_half','back_grid','nat_grid','back_grid_half_NEW'});
         if isKey(folder, ds) && ~strcmp(rule, '9pos')
           try
             sd = [B '_stims' filesep 'monkey' M filesep folder(ds) filesep];

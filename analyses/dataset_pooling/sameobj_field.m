@@ -21,7 +21,8 @@
 % Sites: lines SNR (sameobj_pool: max over early/late x animal under the RF,
 %   N > 0.7, F > 0.5), not noisy. Sites never on an animal have no lines SNR
 %   and are therefore not included.
-% Maps: Gaussian kernel per region (KERNEL template units x example scale),
+% Maps: Gaussian kernel per region (s.d. per area from the measured RF sizes, same
+%   deg in every pool, sameobj_rf_kernel.m; KMODE 'fixed' = KERNEL template units),
 %   painted only inside that region; N + F coverage-weighted; opacity from
 %   MIN_W nearby observations.
 %
@@ -30,10 +31,20 @@
 %                                background | target + other animal | all regions
 %   field_<pool>_<SEL>.mat       table F of all obs in the example frame (for transects)
 %
-% Inputs (workspace, optional): POOLS_RUN, SEL ('lines' | 'day5'), IT_MAXF, MARGIN
+% Inputs (workspace, optional): POOLS_RUN, SEL ('lines' | 'day5' | 'att' = attention p < 0.05, sameobj_att_sites.m), IT_MAXF, MARGIN,
+%   MIN_TR (default 0): keep a picture pair only if BOTH attention conditions
+%   have >= MIN_TR trials; outputs then get the suffix _tr<MIN_TR>
+%   KMODE ('rf' default | 'fixed' = old kernel, no suffix), KFRAC (default 0.5 = half
+%   the RF size, suffix _rfk50; 1 = full RF size, suffix _rfk)
 
 if ~exist('POOLS_RUN', 'var'), POOLS_RUN = {'grey', 'city', 'jungle'}; end
 if ~exist('SEL', 'var'), SEL = 'lines'; end
+if ~exist('MIN_TR', 'var'), MIN_TR = 0; end
+if ~exist('KMODE', 'var'), KMODE = 'rf'; end      % 'rf' = one s.d. per area from the RF sizes (sameobj_rf_kernel.m) | 'fixed' = KERNEL template units
+if ~exist('KFRAC', 'var'), KFRAC = 0.5; end       % kernel s.d. = KFRAC x RF-size s.d. (KMODE 'rf'); suffix _rfk (1) or _rfk<100*KFRAC>
+SFX = ''; if MIN_TR > 0, SFX = sprintf('_tr%d', MIN_TR); end
+if strcmp(KMODE, 'rf'), SFX = [SFX '_rfk']; if KFRAC ~= 1, SFX = sprintf('%s%.0f', SFX, 100 * KFRAC); end, end
+LOGP = ''; if numel(POOLS_RUN) == 1, LOGP = ['_' POOLS_RUN{1}]; end    % one log per pool when pools run in parallel
 if ~exist('IT_MAXF', 'var'), IT_MAXF = 0.10; end
 if ~exist('MARGIN', 'var'), MARGIN = 0.35; end      % crop margin around both animals (fraction of their extent)
 MIN_W = 8; KERNEL = [15 15 25];
@@ -59,8 +70,10 @@ OBJC = [0.85 0.55 0.10; 0.20 0.55 0.85];
 [gx, gy] = meshgrid(linspace(-1, 1, 9)); in_ = gx .^ 2 + gy .^ 2 <= 1; DISC = gx(in_) + 1i * gy(in_);
 set(groot, 'DefaultAxesFontName', 'Arial', 'DefaultTextFontName', 'Arial');
 cm = load([B '_code' filesep 'cmap_3d.mat']); CMAPD = cm.cmap_3d;
-diary(fullfile(FIG, sprintf('field_log_%s.txt', SEL))); diary on
+diary(fullfile(FIG, sprintf('field_log_%s%s%s.txt', SEL, SFX, LOGP))); diary on
 fprintf('\n==== sameobj_field %s  SEL %s  IT_MAXF %.2f ====\n', datestr(now), SEL, IT_MAXF);
+
+RFK = sameobj_rf_kernel(CACHE); EXPPD = 22.85;               % examples of field pools are F bitmaps at 22.85 px/deg
 
 for ip = 1:numel(POOLS_RUN)
     pool = POOLS_RUN{ip}; SETS = POOL.(pool); nK = numel(SETS);
@@ -69,7 +82,7 @@ for ip = 1:numel(POOLS_RUN)
     cT = ex.cP;                                       % example target class (fg 2: P animal on top = target)
     sz = size(ex.objMask{1});
     %% observations of all datasets, in template frames
-    F = table();
+    F = table(); if strcmp(SEL, 'att'), for M = 'NF', ATT.(M) = sameobj_att_sites(CACHE, SETS, M); end, end
     for k = 1:nK
         tag = SETS{k}; ds = regexprep(tag, '_jungle$', '');
         for M = 'NF'
@@ -79,10 +92,12 @@ for ip = 1:numel(POOLS_RUN)
             switch SEL
                 case 'lines', pass = s.snr >= SNR_TH.(M) & ~s.noisy;
                 case 'day5',  pass = s.snrDay >= 5 & ~s.noisy;
+                case 'att',   pass = ATT.(M).sig(s.ch) & ~s.noisy;
             end
             Lv = @(rw, g) Dk.L(sub2ind(size(Dk.L), rw, g)); Ev = @(rw, g) Dk.E(sub2ind(size(Dk.E), rw, g));
             % on-object observations
-            ob = Dk.obs; r = find(pass(ob.site)); rw = s.row(ob.site(r));
+            ob = Dk.obs; trOK = Dk.cnt(ob.g2) >= MIN_TR & Dk.cnt(ob.g1) >= MIN_TR;
+            r = find(pass(ob.site) & trOK); rw = s.row(ob.site(r));
             m = ob.sg(r) .* (Lv(rw, ob.g2(r)) - Lv(rw, ob.g1(r))); mE = ob.sg(r) .* (Ev(rw, ob.g2(r)) - Ev(rw, ob.g1(r)));
             g = ob.g2(r); isP = ob.sg(r) > 0; a_ = st.aS(g); a_(isP) = st.aP(g(isP));
             n = numel(r);
@@ -97,6 +112,7 @@ for ip = 1:numel(POOLS_RUN)
             rows = cell(size(pairs, 1), 1); ppd = PPD.(M)(ds);
             for j = 1:size(pairs, 1)
                 g2 = pairs(j, 1); g1 = pairs(j, 2); cP = st.cls(g2); cS = 3 - cP;
+                if Dk.cnt(g2) < MIN_TR || Dk.cnt(g1) < MIN_TR, continue; end
                 pP = st.aP(g2) * TPL(cP).w + st.bP(g2);
                 if st.refl(g2), pS = st.aS(g2) * conj(TPL(cS).w) + st.bS(g2); else, pS = st.aS(g2) * TPL(cS).w + st.bS(g2); end
                 cOn = inpolygon(real(sc), imag(sc), real(pP), imag(pP)) | inpolygon(real(sc), imag(sc), real(pS), imag(pS));
@@ -149,8 +165,10 @@ for ip = 1:numel(POOLS_RUN)
     %% maps per area and region
     regMask = {ex.objMask{cT}, ex.objMask{3 - cT}, ~(ex.objMask{1} | ex.objMask{2})};
     MAPS = cell(1, 3); CL = zeros(1, 3);
+    if strcmp(KMODE, 'rf'), SDPX = KFRAC * RFK.sd * EXPPD; else, SDPX = KERNEL * mean(abs(ex.A)); end
+    fprintf('%s: kernel s.d. (%s) %s deg (V1/V4/IT)\n', pool, KMODE, mat2str(SDPX / EXPPD, 3));
     for a = 1:3
-        sd = KERNEL(a) * mean(abs(ex.A));
+        sd = SDPX(a);
         mp = struct('v', zeros(sz), 'w', zeros(sz));
         mon = struct();
         for M = 'NF'
@@ -204,7 +222,7 @@ for ip = 1:numel(POOLS_RUN)
             'YTick', [], 'FontSize', 5.5, 'TickLength', [0 0]);
     end
     PT = struct('grey', 'Grey background', 'city', 'City background', 'jungle', 'Jungle background');
-    if strcmp(SEL, 'lines'), stx = 'lines SNR (N > 0.7, F > 0.5)'; else, stx = 'SNR_{day} \geq 5'; end
+    if strcmp(SEL, 'lines'), stx = 'lines SNR (N > 0.7, F > 0.5)'; elseif strcmp(SEL, 'att'), stx = 'with attention effect (p < 0.05)'; else, stx = 'SNR_{day} \geq 5'; end
     annotation(fig, 'textbox', 'Units', 'centimeters', 'Position', [0.3 H - 1.0 W - 0.6 0.9], 'String', ...
         sprintf('%s: late attentional field (200-500 ms), %s target attended - other animal attended', PT.(pool), ...
         lower(char(ex.clsName))), 'EdgeColor', 'none', 'FontSize', 9.5, 'FontWeight', 'bold');
@@ -212,10 +230,10 @@ for ip = 1:numel(POOLS_RUN)
     text(ax, 0, 0.5, {sprintf('normMUA, monkeys N + F (coverage-weighted), sites %s; all datasets of the pool (%s) in the template frame of the animal under / nearest the RF.', stx, strjoin(strrep(SETS, '_', '\_'), ', ')), ...
         'Green = enhancement (target attended > other attended), purple = suppression. Thick outline = target. Green dot = start point, red dots = end points.'}, ...
         'FontSize', 6, 'Interpreter', 'tex', 'Color', [.25 .25 .25], 'VerticalAlignment', 'middle');
-    exportgraphics(fig, fullfile(FIG, sprintf('field_%s_%s.png', pool, SEL)), 'Resolution', 250);
-    exportgraphics(fig, fullfile(FIG, sprintf('field_%s_%s.pdf', pool, SEL)), 'ContentType', 'vector');
+    exportgraphics(fig, fullfile(FIG, sprintf('field_%s_%s%s.png', pool, SEL, SFX)), 'Resolution', 250);
+    exportgraphics(fig, fullfile(FIG, sprintf('field_%s_%s%s.pdf', pool, SEL, SFX)), 'ContentType', 'vector');
     close(fig);
-    save(fullfile(FIG, sprintf('field_%s_%s.mat', pool, SEL)), 'F', 'ex', 'MAPS', 'CL', 'SETS', 'SEL', 'KERNEL', 'MIN_W', 'IT_MAXF', '-v7.3');
+    save(fullfile(FIG, sprintf('field_%s_%s%s.mat', pool, SEL, SFX)), 'F', 'ex', 'MAPS', 'CL', 'SETS', 'SEL', 'KERNEL', 'KMODE', 'KFRAC', 'SDPX', 'MIN_W', 'IT_MAXF', 'MIN_TR', '-v7.3');
 end
 diary off
 

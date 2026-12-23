@@ -20,19 +20,30 @@
 %   sameobj_movie_<pool>_<SEL>_<MK>.mp4    one frame per 10-ms bin, 30-ms window, 10 fps
 %
 % Inputs (workspace, optional): POOLS_RUN, SEL ('day5' | 'lines' | 'lines2'),
-%   MOVIE_MK (cell of 'N' 'F' 'NF'), WIN_MS, MAKE_MOVIE
+%   MOVIE_MK (cell of 'N' 'F' 'NF'), WIN_MS, MAKE_MOVIE, WRITE_TRACES,
+%   KMODE / KFRAC (map kernel, sameobj_rf_kernel.m; default half the RF size, frames
+%   and movies get the suffix _rfk50)
 
 if ~exist('POOLS_RUN', 'var'), POOLS_RUN = {'grey', 'city'}; end
 if ~exist('SEL', 'var'), SEL = 'day5'; end
 if ~exist('MOVIE_MK', 'var'), MOVIE_MK = {'NF', 'N', 'F'}; end
 if ~exist('WIN_MS', 'var'), WIN_MS = 30; end
 if ~exist('MAKE_MOVIE', 'var'), MAKE_MOVIE = true; end
+if ~exist('WRITE_TRACES', 'var'), WRITE_TRACES = true; end
+if ~exist('KMODE', 'var'), KMODE = 'rf'; end      % 'rf' = one s.d. per area from the RF sizes (sameobj_rf_kernel.m) | 'fixed' = KERNEL template units
+if ~exist('KFRAC', 'var'), KFRAC = 0.5; end       % kernel s.d. = KFRAC x RF-size s.d. (KMODE 'rf'); suffix _rfk (1) or _rfk<100*KFRAC>
 SNR_TH = struct('N', 0.7, 'F', 0.5);
 AREAS = {'V1', 'V4', 'IT'}; KERNEL = [15 15 25]; MIN_W = 8; PIX = 2;
 SLAB = struct('day5', 'SNR_{day} \geq 5', 'lines', 'SNR lines (N>0.7, F>0.5)', 'lines2', 'SNR lines + SNR_{day} \geq 2');
 ROOT = 'C:\Users\groot2\Documents\belangrijk\2026\Capsules\';
 OUT = [ROOT 'results\dataset_pooling'];
 FIG = fullfile(OUT, 'sameobj'); CACHE = fullfile(FIG, 'cache');
+if strcmp(KMODE, 'rf')
+    RFK = sameobj_rf_kernel(CACHE); KERNEL = KFRAC * RFK.sdTpl;   % template units (same in every pool)
+    KSFX = '_rfk'; if KFRAC ~= 1, KSFX = sprintf('_rfk%.0f', 100 * KFRAC); end
+else, KSFX = '';
+end
+fprintf('map kernel s.d. (%s) %s template units (V1/V4/IT)\n', KMODE, mat2str(KERNEL, 3));
 B = [char([92 92]) strjoin({'vs03','vs03-vandc-2','Object_attention','Shapes'}, filesep) filesep];
 cm = load([B '_code' filesep 'cmap_3d.mat']); CMAP = cm.cmap_3d;
 POOL.grey = {'comp_nat', 'nat_9pos4'};
@@ -137,10 +148,12 @@ for ip = 1:numel(POOLS_RUN)
         ['Same sites and pictures in both conditions; band = s.e.m. over sites (trial noise shared by sites not included; ' ...
         'see sameobj\_summary for hierarchical CIs); shaded = late window 200-500 ms']}, ...
         'EdgeColor', 'none', 'FontSize', 7, 'Interpreter', 'tex');
+    if WRITE_TRACES
     exportgraphics(fig, fullfile(FIG, sprintf('sameobj_traces_%s_%s.png', pool, SEL)), 'Resolution', 300);
     exportgraphics(fig, fullfile(FIG, sprintf('sameobj_traces_%s_%s.pdf', pool, SEL)), 'ContentType', 'vector');
-    close(fig);
     save(fullfile(FIG, sprintf('sameobj_traces_%s_%s.mat', pool, SEL)), 'TRC', 'tbin', 'SETS', 'SEL');
+    end
+    close(fig);
     for a = 1:3
         for im = 1:3
             X = TRC.(MKS{im})(a); lw = tbin >= 200 & tbin <= 500;
@@ -202,10 +215,10 @@ for ip = 1:numel(POOLS_RUN)
             end
         end
         title(tl, sprintf('%s, %s, %s: target - distractor on the animal in the RF', MLAB{im}, PLAB.(pool), SLAB.(SEL)), 'FontSize', 8);
-        exportgraphics(fig, fullfile(FIG, sprintf('sameobj_frames_%s_%s_%s.png', pool, SEL, MK)), 'Resolution', 220); close(fig);
+        exportgraphics(fig, fullfile(FIG, sprintf('sameobj_frames_%s_%s_%s%s.png', pool, SEL, MK, KSFX)), 'Resolution', 220); close(fig);
 
         %% movie
-        vw = VideoWriter(fullfile(FIG, sprintf('sameobj_movie_%s_%s_%s.mp4', pool, SEL, MK)), 'MPEG-4');
+        vw = VideoWriter(fullfile(FIG, sprintf('sameobj_movie_%s_%s_%s%s.mp4', pool, SEL, MK, KSFX)), 'MPEG-4');
         vw.FrameRate = 10; vw.Quality = 95; open(vw);
         fig = figure('Color', 'w', 'Units', 'pixels', 'Position', [40 40 1280 900], 'Visible', 'off');
         for b = 1:numel(tbin)

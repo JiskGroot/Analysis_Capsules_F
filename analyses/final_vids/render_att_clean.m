@@ -76,6 +76,9 @@ p.addParameter('UnderlayAlpha', 0.35);
 p.addParameter('MinPerBin', 4);
 p.addParameter('Seed', 1);
 p.addParameter('Export', false);   % return frame data for style_gallery.m, no movie
+p.addParameter('SegW', 0);          % with Export: >0 = average per arm segment of SegW curve widths (2026-12-07)
+p.addParameter('SegMinN', 3);       % segments with fewer real points are left empty
+p.addParameter('SegThrSD', 2.5);    % segment threshold = SegThrSD x median pre-stimulus SD over segments
 p.parse(varargin{:});
 o = p.Results;
 
@@ -267,6 +270,11 @@ if o.Export
         'field', @(t) reshape(max(0, F(iT, t)) .* mT + max(0, -F(iD, t)) .* mD, H, W), ...
         'sup', reshape(max(mT, mD), H, W), 'armMap', reshape((mT > 0) + 2 * (mD > 0), H, W), ...
         'dotPx', min(14, max(4, 1.1 * sqrt(wid * LT / size(xT, 1)))), 'width', wid, 'title', o.Title);
+    % raw per-point T - D and geometry, for region averages (growth-cone circles)
+    M.raw = struct('X', X, 'Y', Y, 'D', D, 'site', site, 's', s, 'uT', uT, 'uD', uD, 'LT', LT, 'LD', LD);
+    if o.SegW > 0
+        M = segmentize(M, D, a, X2, Y2, okD, s, uT, uD, LT, LD, wid, aT, aD, mT, mD, tC, o);
+    end
     return;
 end
 
@@ -356,4 +364,85 @@ ac = min(max(aa, 0), L);
 q = s + ac .* u;
 dd = sqrt(sum((P - q).^2, 2));
 aa = ac;
+end
+
+function M = segmentize(M, D, a, X2, Y2, okD, s, uT, uD, LT, LD, wid, aTp, aDp, mT, mD, tC, o)
+% SEGMENTIZE  Per-segment version of the exported frame data (2026-12-07).
+% Each arm is cut into segments of SegW x curve width, counted from the junction
+% (a last piece shorter than half a segment is merged into the one before it).
+% Value of a segment in a bin = plain mean T - D of the real points (site x
+% quartet projections) whose RF lies in that segment, in that 10-ms bin, minus that
+% segment's pre-stimulus mean; then a running median over TimeMedian bins (as the
+% clean movies, keeps onsets). Threshold = SegThrSD x median pre-stimulus SD.
+% No low-rank step, no synthetic points, no site weights. Target arm shows
+% max(0, T - D), distractor arm max(0, D - T). Threshold / colour max as the
+% clean movies but on the segment values. Fields replaced: thr, top, field, sup
+% (arm mask with 2-px gaps between segments; segments without data left empty),
+% V and G (every dot gets the value of its segment). M.seg holds the numbers.
+H = M.H; W = M.W; nT = numel(tC);
+segL = o.SegW * wid;
+eT = segEdges(LT, segL); eD = segEdges(LD, segL);
+kT = discretize(min(max(a, 0), LT), eT);
+aP2 = ([X2 Y2] - s) * uD';
+kD = discretize(min(max(aP2, 0), LD), eD); kD(~okD) = NaN;
+[VTr, nTp] = segMean(D, kT, numel(eT) - 1);
+[VDr, nDp] = segMean(D, kD, numel(eD) - 1);
+okT = median(nTp, 2) >= o.SegMinN; okDs = median(nDp, 2) >= o.SegMinN;
+VTr(~okT, :) = NaN; VDr(~okDs, :) = NaN;
+pre = tC < o.StimOnsetMs; post = ~pre;
+% each segment's own pre-stimulus mean is taken as its zero (T - D should be 0 before onset)
+VTr = VTr - mean(VTr(:, pre), 2); VDr = VDr - mean(VDr(:, pre), 2);
+VT = VTr; VD = VDr;
+if o.TimeMedian > 1, VT = movmedian(VT, o.TimeMedian, 2); VD = movmedian(VD, o.TimeMedian, 2); end
+dT = max(0, VT); dD = max(0, -VD);
+% threshold from the typical pre-stimulus noise of a segment (after the median), not
+% from the most extreme value: the few segments with only 3-6 points would set it
+sdPre = std([VT(:, pre); VD(:, pre)], 0, 2); sdPre = sdPre(isfinite(sdPre));
+thr = o.SegThrSD * median(sdPre);
+qv = [dT(:, post); dD(:, post)]; qv = qv(isfinite(qv));
+top = prctile(qv, o.CMaxPrct); if ~(top > thr), top = 2 * thr; end
+% pixels
+pkT = discretize(aTp, eT); pkD = discretize(aDp, eD);
+inT = mT > 0 & ~isnan(pkT); inD = mD > 0 & ~isnan(pkD);
+inT(inT) = okT(pkT(inT)); inD(inD) = okDs(pkD(inD));
+gapT = min(abs(aTp - eT(2:end-1)), [], 2) < 1.0; gapD = min(abs(aDp - eD(2:end-1)), [], 2) < 1.0;
+if numel(eT) <= 2, gapT = false(size(aTp)); end
+if numel(eD) <= 2, gapD = false(size(aDp)); end
+sup = zeros(H * W, 1); sup(inT) = mT(inT); sup(inD) = mD(inD);
+sup((gapT & mT > 0) | (gapD & mD > 0)) = 0;
+dT0 = dT; dT0(~isfinite(dT0)) = 0; dD0 = dD; dD0(~isfinite(dD0)) = 0;
+pT = pkT(inT); pD = pkD(inD);
+    function f = fieldAt(t)
+        f = zeros(H * W, 1); f(inT) = dT0(pT, t); f(inD) = dD0(pD, t); f = reshape(f, H, W);
+    end
+M.field = @fieldAt;
+M.sup = reshape(sup, H, W);
+% dots: value of their own segment
+isT = M.arm == 1; V = zeros(numel(M.xs), nT);
+ad = ([M.xs(isT) M.ys(isT)] - s) * uT'; k = discretize(min(max(ad, 0), LT), eT); ok = ~isnan(k);
+tmp = zeros(nnz(isT), nT); tmp(ok, :) = dT0(k(ok), :); V(isT, :) = tmp;
+ad = ([M.xs(~isT) M.ys(~isT)] - s) * uD'; k = discretize(min(max(ad, 0), LD), eD); ok = ~isnan(k);
+tmp = zeros(nnz(~isT), nT); tmp(ok, :) = dD0(k(ok), :); V(~isT, :) = tmp;
+M.V = V; M.G = V; M.thr = thr; M.top = top;
+M.seg = struct('lenPx', segL, 'edgesT', eT, 'edgesD', eD, 'VT', VT, 'VD', VD, 'VTraw', VTr, 'VDraw', VDr, ...
+    'nPtsT', median(nTp, 2), 'nPtsD', median(nDp, 2), 'okT', okT, 'okD', okDs);
+fprintf('segments of %.1f widths (%.0f px): target %d (%d with >= %d points), distractor %d (%d) | thr %.3g top %.3g\n', ...
+    o.SegW, segL, numel(eT) - 1, nnz(okT), o.SegMinN, numel(eD) - 1, nnz(okDs), thr, top);
+end
+
+function e = segEdges(L, segL)
+e = 0:segL:L;
+if L - e(end) > 0.5 * segL, e(end+1) = L; else, e(end) = L; end
+if numel(e) < 2, e = [0 L]; end
+end
+
+function [V, n] = segMean(D, k, nS)
+nT = size(D, 2); V = nan(nS, nT); n = zeros(nS, nT);
+for t = 1:nT
+    ok = ~isnan(k) & isfinite(D(:, t));
+    if ~any(ok), continue; end
+    n(:, t) = accumarray(k(ok), 1, [nS 1]);
+    sm = accumarray(k(ok), D(ok, t), [nS 1]);
+    v = sm ./ n(:, t); v(n(:, t) == 0) = NaN; V(:, t) = v;
+end
 end

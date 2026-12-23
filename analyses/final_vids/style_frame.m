@@ -46,6 +46,36 @@ if S.under > 0 || strcmp(S.dots, 'bands')
     fr = fr .* (1 - A) + colF .* A;
 end
 
+% ---- signed, no fading (activity only, 2026-12-10, S.signed = true): every unit is
+% drawn at full opacity in every frame; its own signed value sets the colour on a
+% diverging scale: neutral pale at spontaneous, pale yellow -> orange -> deep red
+% up to E.top, pale -> deep blue down to E.bot. Strongest dots are drawn on top.
+if isfield(E, 'Vs') && isfield(S, 'signed') && S.signed
+    u = double(E.Vs(:, t)); ok = isfinite(u);
+    [col, mag] = divColour(u(ok), E.top, E.bot);
+    [~, so] = sort(mag); x = E.xs(ok); y = E.ys(ok);
+    r0 = E.dotPx * 0.75 / 2 * S.dotScale;
+    fr = splat(fr, x(so), y(so), r0 * ones(nnz(ok), 1), col(so, :), 0.95 * ones(nnz(ok), 1), S.dots);
+    return
+end
+
+% ---- suppression (activity only, 2026-12-10): dots whose signed gate field is below
+% -thrNeg, coloured light -> deep blue by own value from -thrNeg to bot (mirror of the
+% positive rule); drawn first, so active dots lie on top. S.neg = false switches it off.
+if isfield(E, 'Vs') && ~(isfield(S, 'neg') && ~S.neg) && any(strcmp(S.dots, {'disc', 'soft'}))
+    vn = -E.Vs(:, t); gn = -E.Gs(:, t); tN = E.thrNeg; bN = -E.bot;
+    onN = gn > tN & vn > 0 & isfinite(vn);
+    if any(onN)
+        zN = clamp((vn(onN) - tN) / (bN - tN));
+        aN = clamp((gn(onN) - tN) / (0.3 * (bN - tN))) .* min(1, vn(onN) / tN);
+        ckN = [0.62 0.84 1.00; 0.25 0.62 1.00; 0.02 0.40 0.92]; tkN = [0 0.5 1];
+        colN = [interp1(tkN, ckN(:, 1), zN), interp1(tkN, ckN(:, 2), zN), interp1(tkN, ckN(:, 3), zN)];
+        [~, so] = sort(zN); xN = E.xs(onN); yN = E.ys(onN);
+        r0 = E.dotPx * 0.75 / 2 * S.dotScale;
+        fr = splat(fr, xN(so), yN(so), r0 * ones(nnz(onN), 1), colN(so, :), 0.9 * aN(so), S.dots);
+    end
+end
+
 if ~any(on) || strcmp(S.dots, 'none') || strcmp(S.dots, 'bands'), return; end
 x = E.xs(on); y = E.ys(on); zz = z(on); al = aa(on); arm = E.arm(on);
 if armCol, col = cmapRGB(S.cmap, zz, arm); else, col = cmapRGB(S.cmap, zz, []); end
@@ -125,6 +155,14 @@ for k = 1:3, ch = fr(:, :, k); ch(m) = c(k); fr(:, :, k) = ch; end
 end
 
 function y = clamp(x), y = min(1, max(0, x)); end
+
+function [C, mag] = divColour(u, top, bot)
+% diverging colour for signed activity: 0 = spontaneous (neutral pale), +1 = top, -1 = bot
+s = zeros(size(u)); s(u > 0) = u(u > 0) / top; s(u < 0) = u(u < 0) / abs(bot);
+s = max(-1, min(1, s)); mag = abs(s);
+[ck, tk] = divStops();
+C = [interp1(tk, ck(:, 1), s), interp1(tk, ck(:, 2), s), interp1(tk, ck(:, 3), s)];
+end
 
 function C = cmapArm(name, zf, armMap)
 [H, W] = size(zf);

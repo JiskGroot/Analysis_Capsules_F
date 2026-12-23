@@ -19,6 +19,8 @@
 %   back_grid_half_NEW1 (animals_gap.m POOLED). Layout = data set x picture; city and jungle versions of a
 %   picture are one layout. Sites = units (monkey_channel), pooled across data sets. Examples from comp_nat /
 %   comp_back100. Stats file adds the 40-100 ms T - D per group and the late / early values per data set.
+% SEL = 'day5' (workspace, 2026-12-23): animal sets with SNR_day >= 5 units (animals_gap.m); suffix _day5.
+%   The lines column always keeps its own lines SNR rule (N 0.7, F 0.5).
 % Output (pooled): gpf_<M>_pool.png/.pdf, gpf_stats_<M>_pool.txt
 % Output: results/dataset_pooling/gap/paper_fig/gpf_<M>.png/.pdf, gpf_stats_<M>.txt
 
@@ -31,6 +33,8 @@ if ~exist('POOLED', 'var'), POOLED = true; end
 PSFX = ''; if POOLED, PSFX = '_pool'; end
 if ~exist('LSFX', 'var'), LSFX = '_ax'; end                     % animal label rule: '_ax' axis lines (default), '' angle rule
 PSFX = [PSFX LSFX];
+if ~exist('SEL', 'var'), SEL = 'max'; end; if ~exist('MIN_TR', 'var'), MIN_TR = 0; end
+if strcmp(SEL, 'day5'), PSFX = [PSFX '_day5']; end; if MIN_TR > 0, PSFX = sprintf('%s_tr%d', PSFX, MIN_TR); end
 EXDS = {'comp_nat', 'comp_back100'};
 A_ = load(fullfile(GAPD, 'animals_gap', ['ag_obs' PSFX '.mat']), 'ALL'); ALL = A_.ALL;
 NB = 2000; GE = 4; WIN = [0 2]; WIN1 = [0 1]; XMAX = 3; MINL = 5; MINLB = 3;
@@ -50,7 +54,12 @@ for M = 'NF'
     fprintf(fid, 'gap_paper_figure, %s. Late (200-500 ms) T - D. Crossed bootstrap (%d draws: sites x layouts/pictures).\n', MNAME.(M), NB);
     fprintf(fid, 'Groups: on T (all on-T RFs) | outer side of T | between close (gap <= %d deg) | between far; window = RF centre %d-%d deg outside the T edge.\n', GE, WIN);
     fprintf(fid, 'P = two-sided crossed-bootstrap P of the difference of group means; Holm over the 3 comparisons. Groups with < %d pictures not tested.\n', MINL);
+    fprintf(fid, 'Unit rule, animal sets: %s; min trials per condition %d. Lines: lines SNR (N 0.7, F 0.5).\n', SEL, MIN_TR);
     S = {O(O.M == M, :), ALL{M == 'NF', 1}, ALL{M == 'NF', 2}};
+    if M == 'F'                                                    % broken-RF Figaro V1 channels (array 1), out everywhere (2026-12-11)
+        FBAD_V1 = [20 24 27 30 31 32 35 37 39 40 45 46 47 48 51 52 53 54 55 56 60 61 62 63 64];
+        for d = 1:3, bad = S{d}.area == 1 & ismember(S{d}.ch, FBAD_V1); fprintf(fid, '%s: %d V1 rows from broken-RF channels removed\n', DSF{d}, nnz(bad)); S{d} = S{d}(~bad, :); end
+    end
     for d = 2:3
         if ~ismember('lay', S{d}.Properties.VariableNames), S{d}.lay = S{d}.pic * 10 + S{d}.bk; end
         S{d}.sk = S{d}.key;                                            % site = unit, pooled across data sets

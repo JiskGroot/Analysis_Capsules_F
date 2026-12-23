@@ -40,7 +40,7 @@ V4ARR = struct('N', 9:12, 'F', 14:16);
 if strcmp(AREA, 'V1'), ATAG = ''; else, ATAG = ['_' AREA]; end
 % RF_EXCL 'disc': the RF disc must not reach the other object; 'centre': only the centre is checked
 [gx_, gy_] = meshgrid(linspace(-1, 1, 7)); DISC = gx_(gx_ .^ 2 + gy_ .^ 2 <= 1) + 1i * gy_(gx_ .^ 2 + gy_ .^ 2 <= 1);
-if ~exist('GROUP', 'var'), GROUP = 'A'; end        % 'A' | 'B'
+if ~exist('GROUP', 'var'), GROUP = 'A'; end        % 'A' | 'B' | 'H' | 'C' | 'I'
 OUT = 'C:\Users\groot2\Documents\belangrijk\2026\Capsules\results\dataset_pooling';
 PFX = ['g' GROUP];
 FIG = fullfile(OUT, PFX); if ~isfolder(FIG), mkdir(FIG); end
@@ -55,6 +55,25 @@ if GROUP == 'A'
     TRUEK.N = containers.Map(SETS, {0.75, 0.75, 0.75, 0.75, 0.75 * 28.93 / 25.86});
     TRUEK.F = containers.Map(SETS, {0.85, 0.85, 0.85, 0.85, 0.85});
     PPD = containers.Map(SETS, {25.86, 25.86, 25.86, 25.86, 28.93});         % N px/deg per set
+elseif GROUP == 'H'      % same sessions: intact animals vs chimeras (chim_spread.m)
+    SETS = {'comp_half', 'back_grid_half_NEW1', 'comp_half_chim', 'back_grid_half_NEW1_chim'};
+    LBL = {'comp\_half intact', 'grid\_half intact', 'comp\_half chimera', 'grid\_half chimera'};
+    kH = 0.85 * 25.62 / 22.85;
+    TRUEK.N = containers.Map(SETS, {0.75 * 28.93 / 25.86, kH, 0.75 * 28.93 / 25.86, kH});
+    TRUEK.F = containers.Map(SETS, {0.85, kH, 0.85, kH});
+    PPD = containers.Map(SETS, {28.93, 25.62, 28.93, 25.62});
+elseif GROUP == 'C'      % morph series, complexity 2-4, own templates per level (morph_spread.m)
+    SETS = {'comp2', 'comp3', 'comp4'};
+    LBL = {'comp2 (morph 2)', 'comp3 (morph 3)', 'comp4 (silhouette)'};
+    TRUEK.N = containers.Map(SETS, {0.75, 0.75, 0.75});
+    TRUEK.F = containers.Map(SETS, {0.85, 0.85, 0.85});
+    PPD = containers.Map(SETS, {25.86, 25.86, 25.86});      % N 2022; F sets are 2024 (22.85, set in morph_spread)
+elseif GROUP == 'I'      % natural pictures (grey / scene), observations only (spread_compare.m)
+    SETS = {'comp_nat', 'comp_back100', 'comp_half'};
+    LBL = {'comp\_nat (grey)', 'comp\_back100 (scene)', 'comp\_half (scene)'};
+    TRUEK.N = containers.Map(SETS, {0.75, 0.75, 0.75 * 28.93 / 25.86});
+    TRUEK.F = containers.Map(SETS, {0.85, 0.85, 0.85});
+    PPD = containers.Map(SETS, {25.86, 25.86, 28.93});
 else
     SETS = {'nat_9pos4', 'nat_grid4', 'back_grid4', 'back_grid_half_NEW1'};
     LBL = {'nat\_9pos4', 'nat\_grid4 (GC grid)', 'back\_grid4 (GC grid, city)', 'grid\_half (screen grid, city)'};
@@ -68,7 +87,8 @@ CLS = {'crocodile', 'monkey'};
 
 for M = MONKEYS
     O = struct('ds', [], 'ch', [], 'pair', [], 'cls', [], 'w', [], 'role', [], 'm', [], 'd', [], 'dn', [], ...
-        'edge', [], 'mEarly', [], 'g2', [], 'g1', [], 'sg', [], 'fOwn', [], 'row', []);
+        'edge', [], 'mEarly', [], 'g2', [], 'g1', [], 'sg', [], 'fOwn', [], 'row', [], 'sc', [], 'cue', []);
+    GEOS = cell(1, numel(SETS));
     TC = [];                                      % obs x bins (time course of the modulation)
     nPairs = zeros(1, numel(SETS)); nCentre = zeros(1, numel(SETS));
     BT = cell(1, numel(SETS));                    % per-trial data for the bootstrap
@@ -78,7 +98,8 @@ for M = MONKEYS
         if ~isfile(fR), fprintf('%s %s: no response cache, skipped\n', M, ds); continue; end
         C = load(fC, 'site', 'info'); R = load(fR);
         TPL = C.info.TPL;
-        if k == 1 || ~exist('GEO', 'var') || numel(GEO) < 2, GEO = geodesic_maps(TPL, PIX); end
+        if any(GROUP == 'HC') || k == 1 || ~exist('GEO', 'var') || numel(GEO) < 2, GEO = geodesic_maps(TPL, PIX); end   % chimeras: own templates
+        GEOS{k} = GEO;
         tbin = double(R.tbin);
         % sites in the true frame
         kT = TRUEK.(M)(ds); sy = TRUESY.(M);
@@ -142,6 +163,8 @@ for M = MONKEYS
                 O.cls = [O.cls; cl * ones(n, 1)]; O.w = [O.w; w(sel).']; O.role = [O.role; role * ones(n, 1)];
                 O.m = [O.m; sg * dLate(sel)]; O.mEarly = [O.mEarly; sg * dEarly(sel)];
                 O.d = [O.d; dg]; O.dn = [O.dn; dgn]; O.edge = [O.edge; ed];
+                if role == 1, scl = abs(st.aP(g2)); else, scl = abs(st.aS(g2)); end   % template units -> screen px
+                O.sc = [O.sc; scl * ones(n, 1)]; O.cue = [O.cue; cue * ones(n, 1)];
                 TC = [TC; sg * dT(sel, :)]; %#ok<AGROW>
             end
         end
@@ -150,6 +173,13 @@ for M = MONKEYS
             M, ds, height(site), nPairs(k), nCentre(k), sum(O.ds == k), RF_EXCL);
     end
     if isempty(O.m), continue; end
+    if any(GROUP == 'HCI')                        % observations only; statistics and figures in chim_spread.m / morph_spread.m
+        ppd = cellfun(@(d) PPD(d), SETS);
+        save(fullfile(FIG, sprintf('%s%s_%s.mat', PFX, ATAG, M)), 'O', 'TC', 'tbin', 'SETS', 'LBL', 'GEOS', 'ppd', ...
+            'nPairs', 'nCentre', 'SNR_TH', 'RF_EXCL', 'AREA', '-v7.3');
+        fprintf('saved %s%s_%s.mat\n', PFX, ATAG, M);
+        continue
+    end
     dsHave = unique(O.ds)';
 
     %% summaries: site = channel (matched across datasets), mean over sites

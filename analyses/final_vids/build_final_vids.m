@@ -10,7 +10,8 @@
 % dec = elastic-net decoder contribution: fixed late-window (300-500 ms) weight x per-quartet
 %       T - D (contribfix, since 2026-12-02; per-bin weights gave an onset artifact),
 %       in two sliding windows: files tagged _40ms (ma4) and _20ms (ma2)
-% act_clean / att_clean = smoothed display versions (2026-12-03)
+% act_clean / att_clean / dec_clean = clean display versions (style B since 2026-12-07)
+% act_dense / att_dense / dec_dense (Figaro only) = clean B densified to Nilson's RF count
 % combined = V1 | V4 | IT side by side, built here with combine_area_movies.m
 % manifest.csv lists source -> destination for every file.
 
@@ -45,24 +46,39 @@ for bt = {'d20', '_20ms'; 'd12', '_10ms'}'
      'Figaro','att','IT', sprintf('%sIT\\IT_attentiondiff_movie_postaffine_F_K17_%s_stim037_pTD0p100_top5_0p50_allresp_mask0p50.mp4', fv, b), tg
     }]; %#ok<AGROW>
 end
-% "clean" visual versions (2026-12-03; display only, see render_att_clean.m and
-% make_activity_movie_clean.m): smoothed in time and space, attention painted
-% along the whole arm from the 10-ms data. Same sites as the standard movies.
-cv = 'clean_vids\';
-L0 = [L0; {
- 'Nilson','act_clean','V1', [cv 'V1_activity_movie_N_stim038_clean.mp4'], ''
- 'Nilson','act_clean','V4', [cv 'V4_activity_movie_N_stim038_clean.mp4'], ''
- 'Nilson','act_clean','IT', [cv 'IT_activity_movie_N_stim038_top5_0p70_clean.mp4'], ''
- 'Figaro','act_clean','V1', [cv 'V1_activity_movie_F_stim037_snr0p50_clean.mp4'], ''
- 'Figaro','act_clean','V4', [cv 'V4_activity_movie_F_stim037_snr0p50_clean.mp4'], ''
- 'Figaro','act_clean','IT', [cv 'IT_activity_movie_F_stim037_allobj_snr0p20_clean.mp4'], ''
- 'Nilson','att_clean','V1', [cv 'N_att_V1_stim038_clean.mp4'], ''
- 'Nilson','att_clean','V4', [cv 'N_att_V4_stim038_clean.mp4'], ''
- 'Nilson','att_clean','IT', [cv 'N_att_IT_stim038_clean.mp4'], ''
- 'Figaro','att_clean','V1', [cv 'F_att_V1_stim037_clean.mp4'], ''
- 'Figaro','att_clean','V4', [cv 'F_att_V4_stim037_clean.mp4'], ''
- 'Figaro','att_clean','IT', [cv 'F_att_IT_stim037_clean.mp4'], ''
-}];
+% "clean" display versions: act_clean / att_clean / dec_clean. Since 2026-12-07 in
+% drawing style B (soft dots, no haze; chosen from final_vids/style_gallery), made
+% by RUN_STYLE_B.m. Data/timing as the 12-04 clean method (10-ms bins, running
+% median + per-bin low-rank projection, -50..500 ms). dec_clean = fixed late EN
+% weight x T-D per 10-ms bin (no sliding window). The 12-04 style-A versions stay
+% in results\clean_vids\*_clean.mp4 (not copied any more).
+cv = ['clean_vids' filesep 'styleB' filesep];
+for mkC = {'Nilson', 'N', 38; 'Figaro', 'F', 37}'
+    for tyC = {'act', 'att', 'dec'}
+        for arC = {'V1', 'V4', 'IT'}
+            L0(end+1, :) = {mkC{1}, [tyC{1} '_clean'], arC{1}, ...
+                sprintf('%s%s_%s_%s_stim%03d_B.mp4', cv, mkC{2}, tyC{1}, arC{1}, mkC{3}), ''}; %#ok<SAGROW>
+        end
+    end
+end
+% Figaro only: act_dense / att_dense / dec_dense = the style-B clean movies densified to
+% Nilson's real-RF count per class with 4-nearest-neighbour dots (RUN_DENSE_F.m, 2026-12-09)
+for tyC = {'act', 'att', 'dec'}
+    for arC = {'V1', 'V4', 'IT'}
+        L0(end+1, :) = {'Figaro', [tyC{1} '_dense'], arC{1}, ...
+            sprintf('clean_vids%sdense%sF_%s_%s_stim037_dense_B.mp4', filesep, filesep, tyC{1}, arC{1}), ''}; %#ok<SAGROW>
+    end
+end
+% act_smooth / att_smooth (both monkeys) = smooth local mean of the real units, no dots
+% and no synthesized data (RUN_SMOOTH.m, 2026-12-15)
+for mkC = {'Nilson', 'N', 38; 'Figaro', 'F', 37}'
+    for tyC = {'act', 'att'}
+        for arC = {'V1', 'V4', 'IT'}
+            L0(end+1, :) = {mkC{1}, [tyC{1} '_smooth'], arC{1}, ...
+                sprintf('clean_vids%ssmooth%s%s_%s_%s_stim%03d_smooth.mp4', filesep, filesep, mkC{2}, tyC{1}, arC{1}, mkC{3}), ''}; %#ok<SAGROW>
+        end
+    end
+end
 % decoder movies: fixed late weights, 40-ms and 20-ms windows
 K = struct('N', struct('V1', 500, 'V4', 500, 'IT', 50), 'F', struct('V1', 74, 'V4', 119, 'IT', 50));
 st = struct('N', 38, 'F', 37);
@@ -101,7 +117,7 @@ end
 
 % combined V1 | V4 | IT per monkey x type x tag (only the areas that exist)
 areas = {'V1','V4','IT'};
-combos = {'act', ''; 'att', '_20ms'; 'att', '_10ms'; 'dec', '_40ms'; 'dec', '_20ms'; 'act_clean', ''; 'att_clean', ''};
+combos = {'act', ''; 'att', '_20ms'; 'att', '_10ms'; 'dec', '_40ms'; 'dec', '_20ms'; 'act_clean', ''; 'att_clean', ''; 'dec_clean', ''; 'act_dense', ''; 'att_dense', ''; 'dec_dense', ''; 'act_smooth', ''; 'att_smooth', ''};
 for mk = {'Nilson','Figaro'}
     for c = 1:size(combos, 1)
         ty = combos(c, 1); tg = combos{c, 2};

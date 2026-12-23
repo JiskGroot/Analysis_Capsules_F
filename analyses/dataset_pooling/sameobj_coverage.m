@@ -15,18 +15,22 @@
 % MODES 'modulation': same layout, but the area columns show the late
 % (200-500 ms) attentional modulation (animal in RF target - distractor) of
 % sameobj_pool.m (sameobj_<pool>.mat, OBS.m), kernel-smoothed over the
-% observations in the example picture's frame (s.d. = KERNEL template units
-% x the animal's scale in the example), N+F = coverage-weighted mean of the
+% observations in the example picture's frame (s.d. per area from the measured RF
+% sizes, same deg in every row, sameobj_rf_kernel.m; KMODE 'fixed' = KERNEL template
+% units x the animal's scale in the example), N+F = coverage-weighted mean of the
 % monkey maps; numbers = site means (RES.est) per dataset / merged.
-% Output: sameobj_latemod_<pool>_<SEL>.png/.pdf
+% Output: sameobj_latemod_<pool>_<SEL>[_rfk].png/.pdf (_rfk = KMODE 'rf')
 %
-% Inputs (workspace, optional): POOLS_RUN, SEL ('day5' | 'lines' | 'lines2'), MIN_SITES,
+% Inputs (workspace, optional): POOLS_RUN, SEL ('day5' | 'lines' | 'lines2' | 'att'), MIN_SITES,
 %   MODES ({'coverage', 'modulation'})
 
 if ~exist('POOLS_RUN', 'var'), POOLS_RUN = {'grey', 'city', 'jungle'}; end
 if ~exist('SEL', 'var'), SEL = 'day5'; end
+SLAB = struct('day5', 'SNR_{day} \geq 5', 'lines', 'lines SNR (N > 0.7, F > 0.5)', 'lines2', 'lines SNR + SNR_{day} \geq 2', 'att', 'with attention effect (p < 0.05)'); STX = SLAB.(SEL);
 if ~exist('MIN_SITES', 'var'), MIN_SITES = 5; end
 if ~exist('MODES', 'var'), MODES = {'coverage', 'modulation'}; end
+if ~exist('KMODE', 'var'), KMODE = 'rf'; end      % 'rf' = one s.d. per area from the RF sizes (sameobj_rf_kernel.m) | 'fixed' = KERNEL template units
+if ~exist('KFRAC', 'var'), KFRAC = 0.5; end       % kernel s.d. = KFRAC x RF-size s.d. (KMODE 'rf'); suffix _rfk (1) or _rfk<100*KFRAC>
 MIN_W = 8;                                        % as sameobj_pool.m: full opacity from 8 nearby observations
 SNR_TH = struct('N', 0.7, 'F', 0.5);
 ROOT = 'C:\Users\groot2\Documents\belangrijk\2026\Capsules\';
@@ -60,6 +64,7 @@ cm = load([B '_code' filesep 'cmap_3d.mat']); CMAPD = cm.cmap_3d;               
 
 for ip = 1:numel(POOLS_RUN)
     pool = POOLS_RUN{ip}; SETS = POOL.(pool); nK = numel(SETS);
+    if strcmp(SEL, 'att'), for M = 'NF', ATT.(M) = sameobj_att_sites(CACHE, SETS, M); end, end
     EX = cell(1, nK); DSOBS = cell(1, nK); INFO = cell(1, nK); CUEC = cell(1, nK);
     for k = 1:nK
         ds = SETS{k};
@@ -89,6 +94,7 @@ for ip = 1:numel(POOLS_RUN)
             switch SEL
                 case 'day5',   pass = s.snrDay >= 5 & ~s.noisy;
                 case 'lines',  pass = s.snr >= SNR_TH.(M) & ~s.noisy;
+                case 'att',    pass = ATT.(M).sig(s.ch) & ~s.noisy;
                 case 'lines2', pass = s.snr >= SNR_TH.(M) & s.snrDay >= 2 & ~s.noisy;
             end
             r = find(pass(ob.site));
@@ -131,11 +137,12 @@ for ip = 1:numel(POOLS_RUN)
     if any(strcmp(MODES, 'modulation'))
         Sr = load(fullfile(FIG, sprintf('sameobj_%s.mat', pool)), 'RES', 'OBS', 'SETS', 'KERNEL', 'RULES');
         assert(isequal(Sr.SETS, SETS), 'sameobj_%s.mat holds other datasets', pool);
-        ri = find(strcmp(Sr.RULES, SEL)); assert(~isempty(ri), 'modulation maps only for SEL lines / day5');
-        MODM = cell(nR, 3); MEST = cell(nR, 3); CLM = zeros(1, 3);
+        ri = find(strcmp(Sr.RULES, SEL)); assert(~isempty(ri), 'modulation maps only for SEL lines / day5 / att');
+        MODM = cell(nR, 3); MEST = cell(nR, 3); CLM = zeros(1, 3); RFK = sameobj_rf_kernel(CACHE);
         for row = 1:nR
             if row <= nK, ks = row; ex = EX{row}; kq = row; else, ks = 1:nK; ex = EX{1}; kq = 0; end
             sz = size(ex.objMask{1});
+            exppd = 22.85; if row <= nK && strcmp(SETS{row}, 'back_grid_half_NEW1'), exppd = 25.62; end   % px/deg of the example (F)
             for a = 1:3
                 % the cued animal (fg 2, start cue on it) is the target in the example:
                 % target animal = T - D (enhancement), distractor animal = D - T (suppression)
@@ -147,7 +154,8 @@ for ip = 1:numel(POOLS_RUN)
                         sgn = 1 - 2 * (cl ~= ex.cP);
                         s = O.area == a & O.pass(:, ri) & O.cls == cl & ismember(O.k, ks);
                         pE = ex.A(cl) * transform(O.w(s), ex.refl(cl)) + ex.Bp(cl);
-                        [m_, w_] = kernel_px(real(pE) - ex.x0, ex.y0 - imag(pE), sgn * O.m(s), Sr.KERNEL(a) * abs(ex.A(cl)), sz);
+                        if strcmp(KMODE, 'rf'), sd = KFRAC * RFK.sd(a) * exppd; else, sd = Sr.KERNEL(a) * abs(ex.A(cl)); end
+                        [m_, w_] = kernel_px(real(pE) - ex.x0, ex.y0 - imag(pE), sgn * O.m(s), sd, sz);
                         Mp(ex.objMask{cl}) = m_(ex.objMask{cl}); Wt(ex.objMask{cl}) = w_(ex.objMask{cl});
                         if any(s)                                   % site means on this animal
                             [u_, ~, j_] = unique(O.ch(s));
@@ -236,14 +244,14 @@ for ip = 1:numel(POOLS_RUN)
     end
     ax = axes(fig, 'Units', 'centimeters', 'Position', [0.3 0.05 W - 0.6 0.4], 'Visible', 'off');
     if isCov, l1 = 'Number of sites whose RF covers the point'; else, l1 = 'Late (200-500 ms) normMUA, target - distractor'; end
-    text(ax, 0, 0.5, [l1 ', monkeys N + F, sites SNR_{day} \geq 5.   Green dot = start, red dots = end points.'], ...
+    text(ax, 0, 0.5, [l1 ', monkeys N + F, sites ' STX '.   Green dot = start, red dots = end points.'], ...
         'FontSize', 6.3, 'VerticalAlignment', 'middle', 'Interpreter', 'tex', 'Color', [.25 .25 .25]);
     PT = struct('grey', 'Grey background', 'city', 'City background', 'jungle', 'Jungle background');
     annotation(fig, 'textbox', 'Units', 'centimeters', 'Position', [0.3 H - 0.9 W - 0.6 0.8], 'String', ...
         sprintf('%s: %s', PT.(pool), WHAT{2 - isCov}), 'EdgeColor', 'none', 'FontSize', 10, 'FontWeight', 'bold');
-    stem = 'coverage'; if ~isCov, stem = 'latemod'; end
-    exportgraphics(fig, fullfile(FIG, sprintf('sameobj_%s_%s_%s.png', stem, pool, SEL)), 'Resolution', 250);
-    exportgraphics(fig, fullfile(FIG, sprintf('sameobj_%s_%s_%s.pdf', stem, pool, SEL)), 'ContentType', 'vector');
+    stem = 'coverage'; ksfx = ''; if ~isCov, stem = 'latemod'; if strcmp(KMODE, 'rf'), ksfx = '_rfk'; if KFRAC ~= 1, ksfx = sprintf('_rfk%.0f', 100 * KFRAC); end, end, end
+    exportgraphics(fig, fullfile(FIG, sprintf('sameobj_%s_%s_%s%s.png', stem, pool, SEL, ksfx)), 'Resolution', 250);
+    exportgraphics(fig, fullfile(FIG, sprintf('sameobj_%s_%s_%s%s.pdf', stem, pool, SEL, ksfx)), 'ContentType', 'vector');
     close(fig);
     if isCov
         fprintf('%s coverage (%% of animal area, N / F / N+F), rows = datasets + merged, cols V1 V4 IT:\n', pool);

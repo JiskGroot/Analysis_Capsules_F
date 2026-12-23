@@ -31,6 +31,9 @@
 % for the early (40-100 ms) and late (200-500 ms) window with the crocodile and with
 % the monkey as target; a site is used when the largest of the four is >= 0.7.
 % Run per monkey (workspace MONK = 'N' default, or 'F'; max-SNR threshold N 0.7, F 0.5).
+% SEL (workspace): 'max' (default) = the max-SNR rule above; 'day5' (2026-12-23) = SNR_day >= 5 in that data set
+% (normMUA SNR, minimum over recording days; the main rule of sameobj_pool.m) for ALL units, also units never on an
+% animal; outputs get the suffix _day5. MIN_TR (default 0) = min trials per condition per picture (suffix _tr<n>).
 % Uses bg_extent.m caches built with SNR_TH = -inf, TAG = '_all<M>', MONKEYS = '<M>'.
 % Output: results/dataset_pooling/gap/nat_xsection/xs_nat.pdf/.png, xs_nat_stats.txt
 
@@ -55,6 +58,10 @@ if ~exist('RAW', 'var'), RAW = false; end                     % true: T - D in n
 if ~exist('CENTRE', 'var'), CENTRE = MONK == 'F'; end          % true: background classes by RF centre in all areas
 if CENTRE && MONK ~= 'F', SFX = [SFX '_centre']; end           % Nilson centre-rule outputs get their own names
 if any(cellfun(@numel, POOL) > 1), SFX = [SFX '_pool']; end   % pooled data sets get their own names
+if ~exist('SEL', 'var'), SEL = 'max'; end; assert(ismember(SEL, {'max', 'day5'}));
+if ~exist('MIN_TR', 'var'), MIN_TR = 0; end
+if strcmp(SEL, 'day5'), SFX = [SFX '_day5']; end
+if MIN_TR > 0, SFX = sprintf('%s_tr%d', SFX, MIN_TR); end
 OSFX = SFX; if RAW, OSFX = [SFX '_raw']; end
 if RAW, NF = '%+8.4f'; UN = ''; else, NF = '%6.1f'; UN = '%%'; end
 PPDM = struct('N', 25.86, 'F', 22.85);
@@ -96,6 +103,8 @@ for k = 1:2
             sn = max([sn, (mean(We(:, t), 2) - bm) ./ bs, (mean(Wl(:, t), 2) - bm) ./ bs], [], 2);
         end
         Y.msnr(rm) = sn(Y.ch(rm));
+        sk_ = keep(Y.site(rm)); assert(isequal(s_.ch(sk_), Y.ch(rm)) && isequal(s_.area(sk_), Y.area(rm)), 'site index does not match the cache');
+        Y.snrDay = nan(height(Y), 1); Y.snrDay(rm) = s_.snrDay(sk_);
         for j = unique(Y.pic(rm))'
             r_ = rm(Y.pic(rm) == j); z = s_.c(keep(Y.site(r_)));
             [pP, pS] = polys(G_.st, G_.pairs(j, 1), TPL);
@@ -128,9 +137,14 @@ for k = 1:2
     lands = accumarray(rid, double(Y.dC < 0 | Y.dM < 0), [numel(uk) 1], @max) > 0;
     snrOK = accumarray(rid, Y.msnr, [numel(uk) 1], @max) >= SNRMIN;
     okS = snrOK | ~lands;
+    if strcmp(SEL, 'day5')
+        okD = accumarray(rid, Y.snrDay, [numel(uk) 1], @min) >= 5; ar_ = accumarray(rid, Y.area, [numel(uk) 1], @max);
+        for a_ = 1:3, u_ = ar_ == a_; fprintf('   DAY5 %s %-20s %s: %d non-noisy units, old rule %d, SNR_day >= 5 %d, both %d\n', MONK, DSk, AREAS{a_}, nnz(u_), nnz(okS & u_), nnz(okD & u_), nnz(okS & okD & u_)); end
+        okS = okD;
+    end
     fprintf(['%s %s: %d non-noisy sites; %d land on an animal (%d of them max-SNR >= %.1f); %d never land on an animal; used %d' newline], ...
         MONK, DSk, numel(uk), nnz(lands), nnz(lands & snrOK), SNRMIN, nnz(~lands), nnz(okS));
-    Y = Y(okS(rid), :);
+    Y = Y(okS(rid) & Y.nTr >= MIN_TR, :);
     Yk{end + 1, 1} = Y; %#ok<SAGROW>
     end
     Y = vertcat(Yk{:});
@@ -152,6 +166,7 @@ XY = [3 4.5 6]; BWy = [0.25 0.5 0.75]; BWd = [0.25 0.375 0.5]; BWs = [0.1 0.125 
 fid = fopen(fullfile(FIG, ['xs_nat_stats' OSFX '.txt']), 'w');
 fprintf(fid, ['nat_xsection, monkey ' MONK ': T - D = crocodile target - monkey target (same picture), late 200-500 ms.\n']);
 if RAW, fprintf(fid, 'Values in normMUA (raw units, not %% of on-T).\n'); end
+if strcmp(SEL, 'day5'), fprintf(fid, 'UNIT RULE: SNR_day >= 5 per data set, all units (the max-SNR text below does not apply).\n'); end
 fprintf(fid, 'Units landing on an animal: max-SNR >= %.1f; units never on an animal: all. RF mean per bin -> mean over RFs; 95%% CI bootstrap over RFs (%d).\n', SNRMIN, NB);
 P = cell(2, 3);
 for k = 1:2

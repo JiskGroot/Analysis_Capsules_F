@@ -32,6 +32,7 @@
 %   d  same vs relative position in the gap (CV R^2 absolute vs relative binning)
 % Values in normMUA. Site = unit; per-site bin means -> mean over sites; 1000 site bootstraps.
 % Sites as nat_xsection.m (max-SNR on the animal data: N 0.7, F 0.5).
+% SEL = 'day5' (workspace, 2026-12-23): units with SNR_day >= 5 instead; reads xs_obs*_pool_day5, suffix _day5.
 % Input : results/dataset_pooling/gap/nat_xsection/xs_obs.mat (N) and xs_obs_F.mat (F)
 % Output: results/dataset_pooling/gap/animals_gap/ag_<M>_<grey|scene>.png/.pdf, ag_stats_<M>.txt
 
@@ -44,9 +45,17 @@ if ~exist('LABEL', 'var'), LABEL = 'axes'; end                 % 'axes' (default
 if ~exist('ANGMIN', 'var'), ANGMIN = 120; end                  % min angle closest-T / RF / closest-D for between (deg)
 if ~exist('POOLED', 'var'), POOLED = true; end
 PSFX = ''; if POOLED, PSFX = '_pool'; end; XSFX = PSFX;                       % XSFX: nat_xsection input
+if ~exist('SEL', 'var'), SEL = 'max'; end; if ~exist('MIN_TR', 'var'), MIN_TR = 0; end
+SSFX = ''; if strcmp(SEL, 'day5'), SSFX = '_day5'; end; if MIN_TR > 0, SSFX = sprintf('%s_tr%d', SSFX, MIN_TR); end
+XSFX = [XSFX SSFX];
 if strcmp(LABEL, 'axes'), PSFX = [PSFX '_ax']; elseif ANGMIN ~= 120, PSFX = sprintf('%s_a%d', PSFX, ANGMIN); end
+PSFX = [PSFX SSFX];
 SETORD = {'comp_nat', 'nat_9pos4', 'comp_back100', 'comp_half', 'back_grid4', 'back_grid_half_NEW1'};   % lay = set index * 1000 + pic
 EXDS = {'comp_nat', 'comp_back100'};                            % example pictures come from these sets
+% Figaro V1 channels with broken THINGS RF fits (array 1, Pieter; see core/rf/rf_table_target_distractor.m, 2026-12-10):
+% removed from all Figaro V1 analyses (2026-12-11). Their RF-file positions here look normal, but the user wants
+% them out everywhere. The lines tables already contain none of them.
+FBAD_V1 = [20 24 27 30 31 32 35 37 39 40 45 46 47 48 51 52 53 54 55 56 60 61 62 63 64];
 CT = [0.18 0.55 0.34]; CD = [0.48 0.27 0.62]; CB = [0.93 0.52 0.10]; CO = [0.35 0.35 0.35];
 CG = [0.99 0.75 0.45; 0.93 0.52 0.10; 0.60 0.30 0.02];
 set(groot, 'DefaultAxesFontName', 'Arial', 'DefaultTextFontName', 'Arial');
@@ -62,6 +71,7 @@ for M = 'NF'
     fprintf(fid, 'animals_gap, monkey %s: T - D (T = crocodile), late 200-500 ms, normMUA; RF centre classes; site bootstrap %d.\n', M, NB);
     for k = 1:2
         Y = L_.X{k}; [~, dsi] = ismember(cellstr(Y.ds), SETORD); assert(all(dsi > 0)); Y.lay = dsi * 1000 + Y.pic;
+        if M == 'F', bad = Y.area == 1 & ismember(Y.ch, FBAD_V1); fprintf('F %s: removed %d V1 rows of %d broken-RF channels\n', BGN{k}, nnz(bad), numel(unique(Y.ch(bad)))); Y = Y(~bad, :); end
         % ---- classes by RF centre (same rule for all areas, as for the lines)
         bg = Y.dC >= 0 & Y.dM >= 0;
         Y.cls = zeros(height(Y), 1);

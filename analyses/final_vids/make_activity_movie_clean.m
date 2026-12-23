@@ -190,15 +190,23 @@ top = prctile(qv, copt.TopPrct);
 if ~(top > thr), top = thr + 0.5; end
 frames = find(tw(:, 1) >= copt.Window(1) & tw(:, 2) <= copt.Window(2))';
 if copt.Export   % frame data for style_gallery.m, no movie
-    G = zeros(nP, nT);
-    for t = 1:nT, f = fieldAt(t); G(in, t) = max(0, f(lin)); end
+    G = zeros(nP, nT); Gs = G;
+    for t = 1:nT, f = fieldAt(t); Gs(in, t) = f(lin); end
+    G(in, :) = max(0, Gs(in, :));
+    % suppression (2026-12-10): signed values and gate kept as Vs / Gs, with a mirrored
+    % threshold (pre-stimulus 0.5th percentile) and colour minimum (post-stimulus
+    % 100-TopPrct percentile), so styles can draw activity below spontaneous
+    thrNeg = max(copt.MinThr, copt.Margin * abs(min(0, prctile(pv, 0.5))));
+    bot = prctile(qv, 100 - copt.TopPrct);
+    if ~(bot < -thrNeg), bot = -thrNeg - 0.5 * (top - thr); end
     [ux] = unique(lin);
     isS = false(nP, 1); isS(end - nSyn + 1:end) = true;
     M = struct('kind', 'act', 'W', W, 'H', H, 'img', im2double(render_stim_from_ALLCOORDS(ALLCOORDS, ALLTAB, exampleStimNum)), ...
         'tw', tw, 'tC', tC, 'frames', frames, 'thr', thr, 'top', top, 'xs', X(in), 'ys', Y(in), ...
         'V', max(0, VD(in, :)), 'G', G(in, :), 'arm', zeros(nnz(in), 1), 'isSyn', isS(in), ...
         'field', @(t) max(0, fieldAt(t)), 'sup', sup, 'armMap', [], ...
-        'dotPx', min(12, max(4, 1.0 * sqrt(nnz(samp) / numel(ux)))), 'width', NaN, 'title', copt.Title);
+        'dotPx', min(12, max(4, 1.0 * sqrt(nnz(samp) / numel(ux)))), 'width', NaN, 'title', copt.Title, ...
+        'Vs', VD(in, :), 'Gs', Gs(in, :), 'thrNeg', thrNeg, 'bot', bot);
     return;
 end
 if copt.NoRender
